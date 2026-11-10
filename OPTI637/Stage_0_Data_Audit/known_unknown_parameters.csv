@@ -1,0 +1,25 @@
+parameter,status,value,source,confidence,needed_for
+Photographic slope code,VERIFIED,C in the share folder and filenames,Box share and local file inventory,High for code,Source mapping
+Physical slope identity,INFERRED,Center is consistent with C; no explicit archival map from C to legacy LEO1 established,Box C naming; LEO site literature; legacy note,Moderate for C=Center; unknown for C=LEO1,Linking historical and current sources
+Camera IDs,VERIFIED,"PiCam 3, 9, 15, 21, 27 in local RGB and both Box endpoint RGB/IR listings",Box endpoint listings and local file inventory,High for inspected material,Source mapping
+Camera make and EXIF model,VERIFIED,RaspberryPi / RP_imx477 in 84 local JPEG entries,EXIF Make and Model,High for tag contents,Capture provenance
+Sensor family,DOCUMENTED,Sony IMX477,LEO_C_Slope_Photograph_Dataset_Brief.docx; EXIF RP_imx477,Moderate for deployed sensor identification,Hardware provenance
+Camera board model and lens,UNKNOWN,,Inspected EXIF and project documents,No deployed model or lens part number established,Optical provenance
+Image dimensions and encoding,VERIFIED,"4056 x 3040; local JPEGs decode as 3 channels, 8 bits per component",Local file inventory,High for inspected files,Native pixel reference frame
+IR spectral response and filter,UNKNOWN,,One local IR-named JPEG; Box names; no spectral specification,No verified passband,Modality interpretation
+Capture datetime offset / time zone,UNKNOWN,,EXIF DateTimeOriginal without offset,High that fields lack offset; zone unknown,Absolute time and synchronization
+Focal length,UNKNOWN,,Local JPEG EXIF; no deployed lens specifications located,No evidence,Optical calibration
+Physical sensor size / active readout,UNKNOWN,,No deployed camera hardware or readout configuration record,No deployed-mode verification,Field of view and calibration
+Field of view,UNKNOWN,,No lens or calibrated field-of-view record,No evidence,Optical calibration
+Principal point,UNKNOWN,,No per-camera calibration file found,No evidence,Optical calibration
+Intrinsic matrix K,UNKNOWN,,Legacy findings mention calibration; no numerical matrix or calibration bundle found,No evidence,Optical calibration
+"Radial coefficients k1, k2, k3",UNKNOWN,,Legacy findings mention correction; no coefficients or implementation found,No evidence,Historical calibration provenance
+"Tangential coefficients p1, p2",UNKNOWN,,No numerical calibration bundle found,No evidence,Optical calibration
+Calibration target captures,UNKNOWN,,Local photo and Box share inspection,No target set located,Independent calibration or validation
+Visible candidate straight references,VERIFIED,PiCam 27 upper transverse member and side metal members; PiCam 3/9/15/21 primarily lateral,Visual review of 80 RGB previews and enlarged PiCam 27 frames,High for appearance and approximate image location,Selecting reference features
+Physical straightness of specific edges,INFERRED,Continuous metal segments are candidates; design tolerances and as-built state unverified,PiCam 27 source JPEGs; LEO engineering literature documents track systems,Moderate as candidates; unconfirmed as ground reference,Independent quantitative validation
+Camera pose and change history,UNKNOWN,,Dataset brief says fixed; PiCam 3 framing changes between 2023-05-25 and 2023-06-06,High for visible framing change; cause unknown,Cross-date comparisons
+Slope geometry (nominal),DOCUMENTED,"30 m long, 11 m wide, 10 degrees mean slope, about 1 m fill depth",Biosphere 2 LEO facility page; Pangle et al. 2015,High for nominal design; not a frame calibration,Site context
+Surveyed control points and member geometry,UNKNOWN,,"No local or share-root control-point file, as-built drawings, or measured member geometry found",No evidence,Reference validation and image-to-site mapping
+LiDAR-derived terrain geometry,DOCUMENTED,Terrestrial laser scans and an example DEM documented; named legacy rasters are LEO1_soil.asc and LEO1_container.asc,Pangle et al. 2015 fig. 3; Moss technical note lines 82–87,High for literature and filenames; raster availability unverified,Surface mapping
+"C-slope DEM file, native spacing, CRS and registration",UNKNOWN,,Legacy poster claims 0.1 m; no raster or header located. Gomes et al. 2026 reports a separate East-slope computational grid.,0.1 m claim unverified for C-slope,Image-to-terrain correspondence

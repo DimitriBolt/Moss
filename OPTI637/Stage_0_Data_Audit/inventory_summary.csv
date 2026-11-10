@@ -1,0 +1,39 @@
+scope,slope_id,camera_id,modality,file_role,file_count,date_first,date_last,image_dimensions,file_format,masks_available,metadata_completeness,notes
+local_sample,C,PiCam 3,RGB,source_photo,16,2022-11-03,2024-01-01,4056x3040,JPEG,yes,"EXIF make/model and DateTimeOriginal; no timezone, lens or focal length",Decoded RGB JPEG; 8 bits per component
+local_sample,C,PiCam 3,RGB,color_mask,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,PNG RGB display palette
+local_sample,C,PiCam 3,RGB,overlay,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,PNG RGB composite for display
+local_sample,C,PiCam 3,RGB,raw_mask,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,"PNG grayscale indices; observed labels 0,1,2,3"
+local_sample,C,PiCam 9,RGB,source_photo,16,2022-11-03,2024-01-01,4056x3040,JPEG,yes,"EXIF make/model and DateTimeOriginal; no timezone, lens or focal length",Decoded RGB JPEG; 8 bits per component
+local_sample,C,PiCam 9,RGB,color_mask,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,PNG RGB display palette
+local_sample,C,PiCam 9,RGB,overlay,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,PNG RGB composite for display
+local_sample,C,PiCam 9,RGB,raw_mask,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,"PNG grayscale indices; observed labels 0,1,2,3"
+local_sample,C,PiCam 15,RGB,source_photo,16,2022-11-03,2024-01-01,4056x3040,JPEG,yes,"EXIF make/model and DateTimeOriginal; no timezone, lens or focal length",Decoded RGB JPEG; 8 bits per component
+local_sample,C,PiCam 15,RGB,color_mask,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,PNG RGB display palette
+local_sample,C,PiCam 15,RGB,overlay,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,PNG RGB composite for display
+local_sample,C,PiCam 15,RGB,raw_mask,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,"PNG grayscale indices; observed labels 0,1,2,3"
+local_sample,C,PiCam 21,RGB,source_photo,16,2022-11-03,2024-01-01,4056x3040,JPEG,yes,"EXIF make/model and DateTimeOriginal; no timezone, lens or focal length",Decoded RGB JPEG; 8 bits per component
+local_sample,C,PiCam 21,RGB,color_mask,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,PNG RGB display palette
+local_sample,C,PiCam 21,RGB,overlay,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,PNG RGB composite for display
+local_sample,C,PiCam 21,RGB,raw_mask,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,"PNG grayscale indices; observed labels 0,1,2,3"
+local_sample,C,PiCam 27,RGB,source_photo,16,2022-11-03,2024-01-01,4056x3040,JPEG,yes,"EXIF make/model and DateTimeOriginal; no timezone, lens or focal length",Decoded RGB JPEG; 8 bits per component
+local_sample,C,PiCam 27,RGB,color_mask,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,PNG RGB display palette
+local_sample,C,PiCam 27,RGB,overlay,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,PNG RGB composite for display
+local_sample,C,PiCam 27,RGB,raw_mask,16,2022-11-03,2024-01-01,4056x3040,PNG,yes,No capture EXIF; date and camera inherited by filename stem,"PNG grayscale indices; observed labels 0,1,2,3"
+course_folder,C,PiCam 3,RGB,source_photo,1,2024-01-01,2024-01-01,4056x3040,JPEG,yes,"EXIF make/model and DateTimeOriginal; no timezone, lens or focal length",Decoded RGB JPEG; 8 bits per component; exact SHA-256 duplicate of a local sample RGB JPEG
+course_folder,C,PiCam 9,RGB,source_photo,1,2024-01-01,2024-01-01,4056x3040,JPEG,yes,"EXIF make/model and DateTimeOriginal; no timezone, lens or focal length",Decoded RGB JPEG; 8 bits per component; exact SHA-256 duplicate of a local sample RGB JPEG
+course_folder,C,PiCam 27,IR,source_photo,1,2024-01-01,2024-01-01,4056x3040,JPEG,unknown (no IR mask observed),"EXIF make/model and DateTimeOriginal; no timezone, lens or focal length",Decoded RGB JPEG; 8 bits per component; IR is a filename designation; wavelength/filter unknown
+course_folder,C,PiCam 27,RGB,source_photo,1,2024-01-01,2024-01-01,4056x3040,JPEG,yes,"EXIF make/model and DateTimeOriginal; no timezone, lens or focal length",Decoded RGB JPEG; 8 bits per component; exact SHA-256 duplicate of a local sample RGB JPEG
+box_all_folders,C,multiple,mixed,all_files,6450,2022-10-08,2024-01-01,,mixed,yes,258 dated folders across 13 pages; 25 files per date by Box UI,Archive aggregate only. Per-camera counts and per-file metadata across all dates remain unverified.
+box_endpoint_listings,C,PiCam 3,RGB,source_photo,2,2022-10-08,2024-01-01,,JPEG by extension,yes (Jan 1 raw mask listed),Names and rounded sizes in Box; no EXIF or checksum in listing,Only the two endpoint folders; included in the 6450-file aggregate.
+box_endpoint_listings,C,PiCam 3,IR,source_photo,2,2022-10-08,2024-01-01,,JPEG by extension,unknown,Names and rounded sizes in Box; no EXIF or checksum in listing,Only the two endpoint folders; included in the 6450-file aggregate.
+box_endpoint_listings,C,PiCam 9,RGB,source_photo,2,2022-10-08,2024-01-01,,JPEG by extension,yes (Jan 1 raw mask listed),Names and rounded sizes in Box; no EXIF or checksum in listing,Only the two endpoint folders; included in the 6450-file aggregate.
+box_endpoint_listings,C,PiCam 9,IR,source_photo,2,2022-10-08,2024-01-01,,JPEG by extension,unknown,Names and rounded sizes in Box; no EXIF or checksum in listing,Only the two endpoint folders; included in the 6450-file aggregate.
+box_endpoint_listings,C,PiCam 15,RGB,source_photo,2,2022-10-08,2024-01-01,,JPEG by extension,yes (Jan 1 raw mask listed),Names and rounded sizes in Box; no EXIF or checksum in listing,Only the two endpoint folders; included in the 6450-file aggregate.
+box_endpoint_listings,C,PiCam 15,IR,source_photo,2,2022-10-08,2024-01-01,,JPEG by extension,unknown,Names and rounded sizes in Box; no EXIF or checksum in listing,Only the two endpoint folders; included in the 6450-file aggregate.
+box_endpoint_listings,C,PiCam 21,RGB,source_photo,2,2022-10-08,2024-01-01,,JPEG by extension,yes (Jan 1 raw mask listed),Names and rounded sizes in Box; no EXIF or checksum in listing,Only the two endpoint folders; included in the 6450-file aggregate.
+box_endpoint_listings,C,PiCam 21,IR,source_photo,2,2022-10-08,2024-01-01,,JPEG by extension,unknown,Names and rounded sizes in Box; no EXIF or checksum in listing,Only the two endpoint folders; included in the 6450-file aggregate.
+box_endpoint_listings,C,PiCam 27,RGB,source_photo,2,2022-10-08,2024-01-01,,JPEG by extension,yes (Jan 1 raw mask listed),Names and rounded sizes in Box; no EXIF or checksum in listing,Only the two endpoint folders; included in the 6450-file aggregate.
+box_endpoint_listings,C,PiCam 27,IR,source_photo,2,2022-10-08,2024-01-01,,JPEG by extension,unknown,Names and rounded sizes in Box; no EXIF or checksum in listing,Only the two endpoint folders; included in the 6450-file aggregate.
+box_endpoint_listings,C,all five by folder count,RGB-related,raw_mask,10,2022-10-08,2024-01-01,,PNG (Jan 1 listing),yes,Five per endpoint; five Jan 1 names directly matched,Endpoint counts only.
+box_endpoint_listings,C,unspecified,RGB-related,color_mask,10,2022-10-08,2024-01-01,,,yes,Five per endpoint; member names not enumerated,Endpoint counts only.
+box_endpoint_listings,C,unspecified,RGB-related,overlay,10,2022-10-08,2024-01-01,,,yes,Five per endpoint; member names not enumerated,Endpoint counts only.
