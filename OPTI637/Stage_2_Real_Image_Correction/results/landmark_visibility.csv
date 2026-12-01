@@ -1,0 +1,13 @@
+image_id,line_id,points,corrected_inside_output,corrected_outside_output
+P01,T,162,162,0
+P01,L,59,0,59
+P01,R,135,0,135
+P02,T,185,185,0
+P02,L,57,0,57
+P02,R,135,9,126
+P03,T,184,184,0
+P03,L,53,0,53
+P03,R,135,25,110
+P04,T,184,184,0
+P04,L,59,0,59
+P04,R,135,69,66
