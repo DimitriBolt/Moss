@@ -1,0 +1,142 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{amsmath,graphicx}
+\usepackage{lmodern}
+\definecolor{ink}{HTML}{193243}
+\definecolor{teal}{HTML}{007A78}
+\definecolor{sand}{HTML}{F4F1E9}
+\definecolor{muted}{HTML}{425A68}
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=teal}
+\setbeamercolor{message}{fg=ink,bg=sand}
+\setbeamerfont{frametitle}{size=\LARGE,series=\bfseries}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{frametitle}{\vspace{3mm}\insertframetitle\par\vspace{2.5mm}}
+\setbeamercolor{footline}{fg=muted}
+\setbeamertemplate{footline}{\leavevmode\hbox{\begin{beamercolorbox}[wd=\paperwidth,ht=2.8ex,dp=1.8ex,leftskip=9mm,rightskip=9mm]{footline}\scriptsize OPTI 637 \enspace $\cdot$ \enspace Dimitri Bolt \hfill \insertframenumber/\inserttotalframenumber\end{beamercolorbox}}}
+\graphicspath{{figures/}{../Final_Report/figures/}}
+\ifdefined\UniversityVersion\newcommand{\variant}[2]{#1}\else\newcommand{\variant}[2]{#2}\fi
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\noteon}[1]{\begin{beamercolorbox}[sep=7pt,wd=\linewidth]{message}#1\end{beamercolorbox}}
+\begin{document}
+
+\begin{frame}[plain]
+\vspace{2mm}
+{\color{teal}\small OPTI 637 \enspace $\cdot$ \enspace Principles of Image Science}
+\vspace{5mm}
+
+{\fontsize{24}{27}\selectfont\bfseries Automatic correction of\\ radial lens distortion in\\ Biosphere 2 LEO phenocamera images\par}
+\vspace{5mm}
+{\large Can one coefficient straighten metal edges across capture dates?\par}
+\vfill
+{\small Dimitri Bolt\\University of Arizona \enspace $\cdot$ \enspace Weimin Zhou\\December 8, 2026}
+\end{frame}
+
+\begin{frame}{Why correct images of the basalt slope?}
+\variant{
+\begin{columns}[c,onlytextwidth]
+\column{0.50\linewidth}
+{\Large\bfseries Follow moss as it spreads across the slope.}\par\bigskip
+A fixed camera records the surface over time. Future measurements need a consistent mapping from image pixels to the slope.
+\column{0.45\linewidth}
+\centering
+\includegraphics[width=\linewidth,height=3.95cm,keepaspectratio]{leo_context.jpg}\par
+{\scriptsize LEO C-slope, PiCam 27}
+\end{columns}
+}{
+{\Large\bfseries Follow moss as it spreads across the slope.}\par\bigskip
+The Landscape Evolution Observatory uses fixed cameras to document experimental hillslopes of crushed basalt.\par\medskip
+Future measurements need a consistent mapping from image pixels to positions on the slope.
+}
+\vfill
+\noteon{The metal frame is already in the images. Its edges provide geometric references for estimating radial distortion.}
+\end{frame}
+
+\begin{frame}{A straight edge becomes a curve}
+\centering
+\includegraphics[width=0.95\linewidth,height=4.55cm,keepaspectratio]{radial.pdf}\par
+\vfill
+\noteon{Radial distortion preserves direction from the center. Curvature of long off-center edges supplies the information about distortion strength.}
+\end{frame}
+
+\begin{frame}{One map for points and its inverse for pixels}
+\begin{columns}[T,onlytextwidth]
+\column{0.49\linewidth}
+{\color{teal}\bfseries Correct a detected point}
+\[
+ U_k(\vect x_d)=\frac{\vect x_d}{1+k\|\vect x_d\|^2}
+\]
+Map the distorted point to its corrected location.
+\column{0.46\linewidth}
+{\color{teal}\bfseries Fill a corrected pixel}
+\[
+ D_k(\vect x_u)=\frac{2\vect x_u}{1+\sqrt{1-4k\|\vect x_u\|^2}}
+\]
+Look up its source location and interpolate the four neighboring samples.
+\end{columns}
+\vfill
+\noteon{The forward intensity model is \(\mathcal H_k f=\mathcal S(f\circ U_k)\). For fixed \(k\), sampling is linear in intensity. Estimating \(k\) is a nonlinear problem.}
+\end{frame}
+
+\begin{frame}{Estimate \(k\) by testing edge straightness}
+\begin{enumerate}
+\item Choose edge guides and extract subpixel gradient peaks.
+\item For a trial \(k\), map the points and fit one TLS line to each edge on each date.
+\item Minimize the sum of the groupwise mean squared distances.
+\end{enumerate}
+\vspace{1mm}
+\[
+q_j(k)=\lambda_{\min}(C_j(k)),\qquad
+\widehat k=\arg\min_{|k|\le 1/4}\sum_j q_j(k).
+\]
+\vfill
+\noteon{TLS measures distances perpendicular to a line. The search uses 1,001 grid values, bounded refinement, and a check of both endpoints.}
+\end{frame}
+
+\begin{frame}{Test reconstruction against known geometry}
+\centering
+\includegraphics[width=\linewidth,height=3.9cm,keepaspectratio]{synthetic.pdf}\par
+\vfill
+{\Large\bfseries \(0.14521 \;\longrightarrow\; 0.01654\)}\par
+\small Intensity RMSE on the common valid region \enspace $\cdot$ \enspace 88.6\% decrease
+\end{frame}
+
+\begin{frame}{What the correction changes in a PiCam 27 photo}
+\centering
+\variant{
+\includegraphics[width=\linewidth,height=3.32cm,keepaspectratio]{real_pair.jpg}\par
+\vspace{1mm}
+\includegraphics[width=\linewidth,height=1.83cm,keepaspectratio]{real_detail.jpg}\par
+\scriptsize P04 \enspace $\cdot$ \enspace January 1, 2024 \enspace $\cdot$ \enspace Pooled \(k=-0.163743\) \enspace $\cdot$ \enspace Cyan samples and orange TLS lines
+}{
+\includegraphics[width=\linewidth,height=4.3cm,keepaspectratio]{native_footprint.pdf}\par
+\small Fixed output grid for pooled \(k=-0.163743\)
+}
+\end{frame}
+
+\begin{frame}{Straightness improves on every held-out date}
+\begin{columns}[c,onlytextwidth]
+\column{0.67\linewidth}
+\centering\includegraphics[width=\linewidth]{heldout.pdf}
+\column{0.30\linewidth}
+{\color{teal}\fontsize{23}{27}\selectfont\bfseries 81.8\%\par}
+\small Pooled reduction\\17.673 to 3.217 px\par\medskip
+{\large\bfseries 80.60--82.52\%\par}
+\small Improvement across the four held-out dates
+\end{columns}
+\vfill
+\noteon{Each date is scored with a coefficient learned from the other three. All output pixels are valid. The fixed grid retains about 83\% of source pixel centers at the individual fits.}
+\end{frame}
+
+\begin{frame}{One correction transfers across the four dates}
+{\color{teal}\LARGE\bfseries Pooled \(k \approx -0.164\)}\par\medskip
+\begin{itemize}
+\item Each held-out date has straighter landmark points.
+\item The left edge retains the largest residuals.
+\item The fixed output grid trims the source margins.
+\end{itemize}
+\vfill
+\noteon{The corrected images can support future moss analysis within the retained field of view. Physical area requires a separate mapping to the slope.}
+\end{frame}
+\end{document}

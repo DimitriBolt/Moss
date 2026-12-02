@@ -1,0 +1,142 @@
+\documentclass[]{spie}
+\usepackage{newtxtext}
+\usepackage{amsmath}
+\usepackage{newtxmath}
+\usepackage{graphicx,booktabs,capt-of,microtype}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\graphicspath{{figures/}{../Final_Report/figures/}}
+\newif\ifuniversity
+\ifdefined\UniversityVersion\universitytrue\fi
+\title{Automatic correction of radial lens distortion in Biosphere 2 LEO phenocamera images}
+\author{Dimitri Bolt\\University of Arizona\\OPTI 637 --- Principles of Image Science, Fall 2026 \enspace $\cdot$ \enspace Weimin Zhou}
+\date{}
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\panel}[3]{\par\medskip\noindent\begin{minipage}{\linewidth}
+\centering\includegraphics[width=#1]{#2}\captionof{figure}{#3}
+\end{minipage}\par\medskip}
+\begin{document}
+\maketitle
+\begin{abstract}
+The Landscape Evolution Observatory at Biosphere 2 uses fixed cameras to document how life colonizes experimental basalt hillslopes. Radial lens distortion bends metal edges that can serve as geometric references for future measurements of moss cover. This study estimates one effective distortion coefficient using a division model and the apparent curvature of three metal edges. For each trial coefficient, total least squares fits a line to each corrected edge, and a bounded scalar search minimizes the combined orthogonal error. In a synthetic image with known geometry, correction reduced intensity root-mean-square error from 0.14521 to 0.01654 on the common valid region. Across four PiCam 27 photographs, the pooled coefficient reduced straightness error from 17.673 to 3.217 pixels, a decrease of 81.8\%. Fitting on three dates and testing on the fourth reduced error by 80.60--82.52\% across four folds. The method relies on semi-automatic edge extraction and assumed physical straightness. The results support geometric preprocessing for this camera, with peripheral coverage and absolute coordinate accuracy as distinct constraints.
+\end{abstract}
+\par\smallskip
+\noindent\textbf{Keywords:} radial lens distortion, division model, total least squares, phenocamera, image resampling, Biosphere 2
+
+\section{Introduction}
+The Landscape Evolution Observatory (LEO) at the University of Arizona's Biosphere 2 consists of three experimental hillslopes filled with crushed basalt.\cite{leo} Fixed cameras document the evolving surface. Comparing moss patches across dates requires a dependable mapping from image pixels to positions on the slope. Radial distortion shifts pixel positions and bows long metal edges near the frame margins.
+
+This project asks whether the same one-parameter radial correction can straighten those edges across photographs taken on different dates. The input is an RGB image of the C-slope from PiCam 27 and points along three metal edges. The output is a corrected image with a mask of valid pixels. Held-out dates test the decrease in perpendicular error to fitted lines. A synthetic experiment supplies known geometry for direct comparison.
+
+\section{Related work (background)}
+Perspective projection maps a visible straight spatial line to a straight image line. Devernay and Faugeras used this property to estimate lens distortion from images of structured scenes.\cite{devernay} The radial division model appears in Fitzgibbon's work on joint estimation of multiple-view geometry and distortion.\cite{fitz} Here a prescribed center, one radial coefficient, and an independent line per edge and date reduce the problem to a bounded scalar fit. The forward model follows the continuous-to-discrete framework of Barrett and Myers and the OPTI 637 treatment of linear operators and inverse problems.\cite{barrett,zhou}
+
+\panel{0.59\linewidth}{radial.pdf}{The division model changes distance from the center while preserving direction. A line away from the center becomes a curve under the forward map. A line through the center stays straight and supplies no curvature signal for estimating the coefficient.}
+
+\clearpage
+\section{Methods}
+\subsection{Coordinate maps and forward imaging model}
+A pixel center \(\vect p=(p_x,p_y)^T\) has origin at the top-left pixel, with \(p_x\) increasing rightward and \(p_y\) downward. With width \(W\) and height \(H\), the normalization is
+\begin{equation}
+\vect c_0=\left(\tfrac{W-1}{2},\tfrac{H-1}{2}\right)^T,\quad
+s=\tfrac12\sqrt{(W-1)^2+(H-1)^2},\qquad
+\vect x=(\vect p-\vect c_0)/s,\quad \vect p=\vect c_0+s\vect x .
+\label{eq:normal}
+\end{equation}
+Using the same scale \(s\) in both directions preserves angles and maps the corners to radius one. The distorted coordinate \(\vect x_d\) is corrected by \(U_k\). The forward coordinate map \(D_k\) takes an ideal perspective coordinate \(\vect x_u\) to its distorted location.
+\begin{equation}
+U_k(\vect x_d)=\frac{\vect x_d}{1+k\|\vect x_d\|^2},
+\qquad
+D_k(\vect x_u)=\frac{2\vect x_u}{1+\sqrt{\,1-4k\|\vect x_u\|^2\,}} .
+\label{eq:maps}
+\end{equation}
+The coefficient \(k\) is dimensionless. A negative \(k\) represents barrel distortion under this convention. If \(t=\|\vect x_u\|\) and \(r=\|\vect x_d\|\), then \(t=r/(1+kr^2)\), so \(ktr^2-r+t=0\). The root approaching \(t\) as \(k\to 0\) gives \(r=2t/(1+\sqrt{1-4kt^2})\) after rationalization. Both maps reduce to the identity at \(k=0\). On the nominal source disk, \(r\leq1\) and \(|k|\leq1/4\) imply \(1+kr^2\geq3/4\) and \(1-kr^2\geq3/4\). Thus \(d[r/(1+kr^2)]/dr=(1-kr^2)/(1+kr^2)^2>0\), so the map is one-to-one there. Appendix A gives the Jacobian and bounds for perturbed centers.
+
+In Barrett and Myers' \emph{Foundations of Image Science}, the composition of a continuous imaging operator and a sampling operator is written as
+\begin{equation}
+\vect g=D_w H_{\mathrm{CC}}f=Hf .
+\tag{7.227}\label{eq:book}
+\end{equation}
+Equation \eqref{eq:book} retains its textbook number.\cite{barrett} References to other textbook equations also use their original chapter-based numbers. The remaining displayed equations describe this project's implementation. For an ideal two-dimensional perspective image \(f\), the lens warp is the pullback \(g_c(\vect x_d)=f(U_k(\vect x_d))\). Sampling gives
+\begin{equation}
+\vect g=\mathcal H_k f+\vect\eta,\qquad
+\mathcal H_k=\mathcal S\mathcal W_k,\quad
+[\mathcal W_k f](\vect x_d)=f(U_k(\vect x_d)).
+\label{eq:forward}
+\end{equation}
+Here \(\mathcal S\) is pixel-center sampling in the experiment, and \(\vect\eta\) represents measurement error in the model. For given \(k\), the evaluation locations and interpolation weights are fixed. Both warping and sampling preserve \(af_1+bf_2\) as the corresponding weighted sum of outputs. Under fixed geometry the noiseless operator is therefore linear in image intensity. This linearity concerns sampled intensities before output rounding. Its dependence on the unknown \(k\) is nonlinear.
+
+\subsection{Estimating distortion from lines}
+For a candidate \(k\), each distorted sample in group \(j\) maps to \(\vect z_{ji}=U_k(\vect x_{d,ji})\). A group is one edge on one date. Total least squares (TLS) minimizes squared \emph{perpendicular} distances to a line because both coordinates can vary and the three edges have different orientations. Let \(\bar{\vect z}_j\) be the group mean and \(C_j\) the mean of the centered outer products. For a unit normal \(\vect n\) and intercept \(b\), the loss is \(\vect n^TC_j\vect n+(\vect n^T\bar{\vect z}_j-b)^2\). The line passes through the mean. Its normal is the eigenvector for the smallest eigenvalue, by the Rayleigh quotient (Appendix B). We estimate \(k\) and report pixel errors using
+\begin{equation}
+q_j(k)=\lambda_{\min}(C_j(k)),\quad
+Q(k)=\sum_{j=1}^J q_j(k),\quad
+\widehat k=\underset{k\in[-1/4,\,1/4]}{\arg\min}\,Q(k),\qquad
+E_j=s\sqrt{q_j},\quad E_{\rm agg}=s\sqrt{Q/J}.
+\label{eq:loss}
+\end{equation}
+Each group carries the same weight. The search evaluates 1,001 grid values, refines candidate minima with bounded scalar minimization, and compares endpoints. The objective evaluates how straight the same points become. A line is refitted at each \(k\), including the identity baseline. For image correction we visit each output center, apply \(D_{\widehat k}\), and bilinearly sample the input at that coordinate. The mask records which output centers have an in-bounds sample. The coordinate maps are inverse on the mapped domain. On a finite grid, interpolation mixes neighboring intensities and the output rectangle can discard peripheral coverage.
+
+\clearpage
+\section{Experiments (results)}
+\subsection{Synthetic validation}
+The synthetic experiments isolate geometric distortion from uncertainty about the scene. For the native-size example, we distorted a \(4056\times3040\) test pattern using \(k=-1/10\), estimated \(k\) from generated edge points with one native pixel of localization noise, and reconstructed the raster with \(\widehat k\approx-0.10054\). The ground truth permits an intensity comparison at matching coordinates. On the region valid for all tested states (88.59\% of the grid), intensity RMSE decreased from 0.14521 to 0.01654, an 88.6\% reduction. Using the true coefficient gave 0.01455. Bilinear resampling in both directions contributes residual intensity error even with the true geometry.
+\panel{\linewidth}{synthetic.pdf}{Native-size synthetic barrel-distortion experiment. The same display scale is used in all panels. Neutral gray marks invalid samples where present. The corrected image uses the fitted coefficient, with scoring against the ground truth on a common mask.}
+
+\noindent Synthetic point tests also isolate the effect of landmark geometry. Every point on a radial line stays on that line for any admissible \(k\). The objective is therefore constant for a noiseless line through the center. In the 2,800 Monte Carlo runs, the three-edge layout supported interior solutions. A separate geometry study showed that short and near-central layouts were particularly sensitive to localization noise. Nominal invertibility tells us that points can be mapped back and forth for a chosen \(k\). The strength of the curvature signal determines whether the edges can identify that \(k\). Appendix C gives examples in which a small straightness error coexists with a larger error in the recovered coordinates.
+
+\subsection{Real photographs and landmark extraction}
+Four native \(4056\times3040\) RGB photographs from PiCam 27 show the same structures on the LEO C-slope. The capture dates are November 3, 2022 (P01), April 10, 2023 (P02), August 5, 2023 (P03), and January 1, 2024 (P04). The three landmarks are the upper cross member (T) and the left (L) and right (R) frame edges. Their physical straightness is a working assumption.
+
+Extraction is semi-automatic. An operator selects the metal boundaries, places guide knots, and specifies gaps to skip, with date-specific guide offsets where needed. The code searches each local cross-edge profile for a signed intensity gradient and refines the peak to subpixel position using its two neighbors. The guide bounds the search while leaving the measured curvature free. A total of 1,483 points formed 12 date--edge groups. The protocol was fixed before fitting. Subsequent coefficient estimation and raster correction run automatically.
+
+\clearpage
+\subsection{Correction in the native field of view}
+The pooled fit shares one \(k\) across all 12 groups, with an independent TLS line for each group. It gives \(\widehat k=-0.163743\), reducing equal-group straightness RMSE from 17.673 to 3.217 pixels (81.8\%). The negative coefficient moves peripheral points outward. In a fixed output rectangle some mapped points move past its boundary, even while every output pixel can be sampled from the source.
+\ifuniversity
+\panel{\linewidth}{real_pair.jpg}{PiCam 27, P04 (January 1, 2024). The original photograph and the pooled correction (\(\widehat k=-0.163743\)) occupy the same \(4056\times3040\) output extent. The lower rim of the upper metal cross member is the T landmark.}
+\panel{\linewidth}{real_detail.jpg}{Enlarged strip of P04's upper rim. Both panels use the same native-pixel scale and the same x extent, with a vertical offset between the windows to follow the rim. Cyan dots are the same localized points before and after warping. The orange segments are independently fitted TLS lines.}
+\else
+\panel{\linewidth}{native_footprint.pdf}{Fixed-grid coverage illustrated with the fitted pooled coefficient. A mapped source pixel can fall outside the output rectangle even when every output center corresponds to a valid source sample. This schematic uses coordinates only.}
+\fi
+\subsection{Sensitivity and interpretation}
+Three of four individual fits and the pooled fit had shallow profiles near the optimum at the chosen \(0.25\)-pixel tolerance for a coefficient change of \(\pm1/100\). In the pooled fit those changes increase training RMSE by at most 0.240 pixel. The left landmark retains more residual curvature. In the individual fits L has 4.49--5.01 pixels of error, compared with 1.92--2.22 pixels for T and R. Staining and fittings complicate edge localization, and the remaining shape can also reflect real edge geometry or departures from a one-parameter radial warp. The experiment identifies an effective coefficient for this normalization and these landmarks.
+
+At the individual fits, valid samples cover 100\% of the output but only 82.80--83.03\% of source pixel centers map inside the fixed canvas. All selected L points and 49--100\% of selected R points land outside that canvas. Straightness is measured in mapped point coordinates and includes these points. Absolute scene coordinates and physical areas require an independent geometric reference to the slope.
+
+\clearpage
+\subsection{Transfer to held-out lines and dates}
+Withholding each edge in turn and fitting on the other two edges of its date reduced the held-out edge's error in all 12 folds (46.11--87.02\%). In the four date folds, the coefficient came from the other three photographs, and all three lines on the held-out date were used for scoring. These folds test transfer of the scalar coefficient with a fixed edge extraction protocol and shared physical structures. They are repeated measurements from one camera. Across nine prescribed centers, all 36 date--center combinations improved (78.61--84.09\%). This range describes the tested settings.
+
+\panel{0.85\linewidth}{heldout.pdf}{Straightness RMSE for each held-out date, with one coefficient estimated from the three other dates. Bars use the same scale in native pixels. Each pair uses the same points on the held-out photograph.}
+
+\begin{center}
+\begin{minipage}{0.85\linewidth}
+\captionof{table}{Date-by-date validation with the nominal center. Reduction is computed from unrounded RMSEs.}
+\centering
+\begin{tabular}{llrrrr}
+\toprule
+Image & Capture date & Fitted \(k\) & Before (px) & After (px) & Reduction \\
+\midrule
+P01 & 2022-11-03 & \(-0.163272\) & 18.081 & 3.160 & 82.52\% \\
+P02 & 2023-04-10 & \(-0.164227\) & 17.500 & 3.395 & 80.60\% \\
+P03 & 2023-08-05 & \(-0.163572\) & 17.548 & 3.076 & 82.47\% \\
+P04 & 2024-01-01 & \(-0.163895\) & 17.556 & 3.237 & 81.56\% \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+
+\section{Conclusions}
+A one-parameter division model estimated from metal edges reduced pooled straightness RMSE from 17.673 to 3.217 pixels on four PiCam 27 frames. Error decreased by roughly four fifths when each date was held out, supporting use of a shared correction for the studied camera and dates. The validation quantifies straightness under the assumed landmark geometry. The effective coefficient, larger residuals at the left edge, and loss of peripheral source coverage set the working limits. The corrected imagery provides a geometrically more consistent input for future analysis of moss cover within the retained field of view.
+
+\begin{thebibliography}{9}
+\bibitem{leo} University of Arizona, Biosphere 2, \emph{Landscape Evolution Observatory (LEO)}, \href{https://biosphere2.org/research/research-initiatives/landscape-evolution-observatory-leo}{facility description}.
+\bibitem{devernay} F. Devernay and O. D. Faugeras, Straight lines have to be straight, \emph{Machine Vision and Applications} \textbf{13}, 14--24 (2001). \href{https://doi.org/10.1007/PL00013269}{doi:10.1007/PL00013269}.
+\bibitem{fitz} A. W. Fitzgibbon, Simultaneous linear estimation of multiple view geometry and lens distortion, \emph{Proc. IEEE CVPR} \textbf{1}, I-125--I-132 (2001). \href{https://doi.org/10.1109/CVPR.2001.990465}{doi:10.1109/CVPR.2001.990465}.
+\bibitem{barrett} H. H. Barrett and K. J. Myers, \emph{Foundations of Image Science}, Wiley-Interscience, Hoboken, NJ (2004), ISBN 978-0-471-15300-9.
+\bibitem{zhou} W. Zhou, \emph{OPTI 637: Principles of Image Science}, course lecture notes, University of Arizona (Fall 2026).
+\end{thebibliography}
+\clearpage
+\input{../Final_Report/Appendices.tex}
+\end{document}

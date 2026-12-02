@@ -1,0 +1,53 @@
+\appendix
+\section{Coordinate maps and stability}
+For \(kr^2\) in the nominal domain, \(1+kr^2>0\) and radial direction is preserved. For \(k\neq0\) and \(t>0\), multiplying the identity-connected root \((1-\sqrt{1-4kt^2})/(2kt)\) by \((1+\sqrt{1-4kt^2})/(1+\sqrt{1-4kt^2})\) gives \(2t/(1+\sqrt{1-4kt^2})\). Its continuous extension gives \(r=0\) at \(t=0\) and \(r=t\) at \(k=0\). For \(t=r/(1+kr^2)\),
+\[
+1-4kt^2=\frac{(1-kr^2)^2}{(1+kr^2)^2},\qquad
+1+\sqrt{1-4kt^2}=\frac{2}{1+kr^2}.
+\]
+The positive sign of \(1-kr^2\) fixes the branch. Substituting into \(D_k(U_k(\vect x_d))\) yields \(\vect x_d\). The image of the disk under \(U_k\) is precisely the domain on which the reverse composition \(U_k\circ D_k\) recovers \(\vect x_u\) for this source disk. The conversions in Eq.~\eqref{eq:normal} also cancel in either order.
+
+Writing \(r^2=\vect x^T\vect x\) and \(\nabla r^2=2\vect x\) gives
+\begin{equation}
+J_{U_k}(\vect x)=\frac{I}{1+kr^2}-\frac{2k\,\vect x\vect x^T}{(1+kr^2)^2},\qquad
+\lambda_r=\frac{1-kr^2}{(1+kr^2)^2},\qquad
+\lambda_t=\frac{1}{1+kr^2}.
+\end{equation}
+The rank-one term acts by \(r^2\) in the radial direction and by zero in the tangential direction. At the center \(J_{U_k}=I\). On \(r\le1,\ |k|\le1/4\), the denominator \(1+kr^2\) lies in \([3/4,5/4]\), and so does the numerator \(1-kr^2\). This yields \(4/5\le\lambda_t\le4/3\) and \(12/25\le\lambda_r\le20/9\). Both stretches are positive and bounded away from zero. Since the disk is convex, integrating its positive-definite Jacobian along the segment from \(\vect x\) to \(\vect y\) bounds \(\|U_k(\vect x)-U_k(\vect y)\|\) above by \((20/9)\|\vect x-\vect y\|\), and below by \((12/25)\|\vect x-\vect y\|\) via the inner product with \(\vect x-\vect y\). This controls geometric perturbations for fixed \(k\). For shifted centers the largest corner radius was \(R_{\max}\approx1.025800\). Each center sensitivity fit used the common bound \(|k|\le1/(4R_{\max}^2)\approx0.237583\). Thus \(|k|r^2\le1/4\) on each corresponding enclosing disk.
+
+A continuous sampling formulation may use a detector weighting \(w_m\), following Barrett and Myers Eq.~(7.228) with \(g_c=\mathcal W_k f\). Then \(g_m=\int_{\Omega_d} w_m(\vect x_d) f(U_k(\vect x_d))\,d^2\vect x_d+\eta_m\). The experiment uses pixel centers. For raster data, the interpolated value at a location fractional by \(a,b\in[0,1]\) within a cell is the weighted sum of its four corner samples with weights \((1-a)(1-b),a(1-b),(1-a)b,ab\). Their sum is \((1-b)((1-a)+a)+b((1-a)+a)=1\). At an integer center the corresponding corner weight is one, so the \(k=0\) raster remap is the identity on the native grid. The implementation uses the same map for all three color channels.
+
+\section{TLS elimination and error metrics}
+For fixed \(k\), define \(\bar{\vect z}_j=N_j^{-1}\sum_i\vect z_{ji}\) and
+\[
+C_j=N_j^{-1}\sum_i(\vect z_{ji}-\bar{\vect z}_j)(\vect z_{ji}-\bar{\vect z}_j)^T .
+\]
+For each point write the residual as \(\vect n^T(\vect z_{ji}-\bar{\vect z}_j)+\vect n^T\bar{\vect z}_j-b\). The mean of the first term is zero, so the cross term vanishes upon squaring and averaging. The second squared term is minimized by \(b=\vect n^T\bar{\vect z}_j\). Expand the unit normal in the orthonormal eigenvectors of \(C_j\) with coefficients \(\alpha_1,\alpha_2\). The remaining loss is \(\lambda_1\alpha_1^2+\lambda_2\alpha_2^2\), minimized at the smallest eigenvalue since \(\alpha_1^2+\alpha_2^2=1\). This is the eigenanalysis of a centered scatter matrix. Its structure follows the centered covariance and Hermitian eigenproblem in Barrett and Myers, Chapter 8, including Eq.~(8.51). The project minimizes a groupwise cost over a scalar parameter using the general optimization approach of their Eq.~(15.4).
+
+Dividing \(C_j\) by the point count gives a mean squared orthogonal error for each group. The fixed \(s\) converts a normalized distance to pixels, giving Eq.~\eqref{eq:loss}. Relative improvement is \(100(1-E_{\rm after}/E_{\rm before})\%\), with \(E_{\rm before}>0\). The diagnostic objective \(\sum_j q_j/\operatorname{tr}(C_j)\) assesses dependence on group spread and is evaluated separately from the primary fit.
+\clearpage
+\section{Additional numerical checks}
+\subsection{Recovering known synthetic coordinates}
+Seven noiseless, matched-model cases with three edge groups recovered \(k\) to a maximum absolute error of \(2.78\times10^{-17}\). At 5 pixels of localization noise and true \(k=-1/10\), held-out median coordinate RMSE decreased from 14.88 to 7.27 pixels. With no true distortion and the same noise, the correction increased held-out coordinate RMSE in 70 of 100 trials. In a case with true \(k=1/10\) and a center shifted by \(1/20\) of the width, the held-out straightness RMSE was 0.44 pixels and the coordinate RMSE to the known ideal points was 6.97 pixels. An apparently straight edge can therefore remain in the wrong location. The polynomial-generator tests in the supplement give additional model mismatch examples.
+
+\subsection{Interpreting the real-photo checks}
+The experimental repeats contain the same physical metal structure. The per-date offsets used to find it are part of the frozen extraction protocol. The independent variable in the holdouts is which groups supply the fitted coefficient. A fresh TLS line for the held group defines the straightness score under each mapping. The sensitivity analysis repeated the date holdouts with single-axis center shifts of up to \(1/50\) of the image dimension. At the nine centers, pooled estimates ranged from \(-0.168041\) to \(-0.159440\). For usable fixed-center landmark variants (such as longitudinal trimming), the pooled estimates ranged from \(-0.165176\) to \(-0.162867\). These values describe the sensitivity to the prescribed choices.
+
+\begin{center}
+\begin{minipage}{0.95\linewidth}
+\captionof{table}{Three error measures answer different experimental questions.}
+\centering
+\begin{tabular}{p{0.24\linewidth}p{0.42\linewidth}l}
+\toprule
+Metric & Reference and quantity measured & Experiment \\
+\midrule
+Straightness RMSE (px) & Perpendicular distances to the TLS line refitted for each condition & Synthetic and real points \\
+Coordinate RMSE (px) & Euclidean distances to the known ideal point locations & Synthetic points \\
+Intensity RMSE & Intensity differences to the ground-truth raster at common valid centers & Synthetic images \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+
+\subsection{Numerical materials}
+The companion package includes the simulation generator, fixed-seed experiment code, landmark extraction and remapping code, input identities, and the reference result tables. The four PiCam 27 inputs and the frozen protocol identify the real-photo experiment. The tables preserve full precision and provide the group and fold identifiers needed to verify the values quoted above.
