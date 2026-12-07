@@ -8,7 +8,7 @@ The division-model fit shares one effective coefficient across four PiCam 27 pho
 |---|---|
 | Report | [Public PDF](Final_Report/Final_Report_Public.pdf) · [LaTeX](Final_Report/Final_Report.tex) · [Appendices](Final_Report/Appendices.tex) |
 | Conference-style talk | [University slides with PiCam 27 photographs](Final_Presentation/Final_Presentation_University.pdf) · [Beamer source](Final_Presentation/Final_Presentation.tex) |
-| Speaking preparation | [Ten-minute script](Final_Presentation/Presentation_Script.md) · [Пособие по слайдам (RU)](Final_Presentation/Presentation_Study_Guide_RU.md) · [Questions and answers (RU/EN)](Final_Presentation/Questions_and_Answers_RU_EN.md) |
+| Speaking preparation | [Ten-minute script](Final_Presentation/Presentation_Script.md) · [Пособие по слайдам (RU)](Final_Presentation/Presentation_Study_Guide_RU.md) · [Questions and answers (EN)](Final_Presentation/Questions_and_Answers.md) · [Questions and answers (RU/EN)](Final_Presentation/Questions_and_Answers_RU_EN.md) |
 | Numerical materials | [Reproduction guide](Supplementary_Materials/README.md) · [Package builder](Supplementary_Materials/package_materials.py) · [Figure code](Supplementary_Materials/make_figures.py) |
 | Checks | [Claim traceability](Quality_Assurance/Claim_Traceability.csv) · [Final QA](Quality_Assurance/Final_QA_Checklist.md) · [Submission checklist](Quality_Assurance/Submission_Checklist.md) |
 
