@@ -6,7 +6,7 @@
 - [x] Five pages cover the abstract, introduction, related work, methods, experiments, conclusions and references. Two appendix pages provide derivations and additional results.
 - [x] The abstract is a single 166-word paragraph with six keywords. References are numbered in order of first citation. The manuscript has no running headers, footers or page numbers.
 - [x] The main text uses the original number (7.227) for the displayed equation from Barrett and Myers, *Foundations of Image Science*. Appendix citations retain (7.228), (8.51), and (15.4). The project equations have their own numbering.
-- [x] All seven pages and all nine slides in each edition were rendered and inspected. Figure captions, tables, math symbols, plot labels and margins were checked at the final layout. The university edition includes the P04 full-frame pair and the upper-rim detail at a common scale.
+- [x] All seven pages of each report and all nine university slides were rendered and inspected. Figure captions, tables, math symbols, plot labels and margins were checked at the final layout. The university edition includes the P04 full-frame pair and the upper-rim detail at a common scale.
 - [x] The Beamer source, the 958-word script with a 10:00 timing plan, and 16 oral Q&A prompts are included. The timing is planned.
 
 ## 2. Mathematics and numerical validation
@@ -16,7 +16,7 @@
 - [x] All 12 Stage 1 model tests and all four Stage 2 checks passed.
 - [x] A fresh Stage 2 run from the two delivered archives verified four JPEG hashes, reproduced 12 usable groups, and regenerated five key CSVs byte for byte: fit summary, line metrics, center/date holdouts, raster metrics and landmark visibility.
 - [x] The reference tables support 24 numerical claims recorded in the claim map. P02 uses 3.395 px at three decimals from the stored 3.3954587385643213 px. Its gain remains 80.60%.
-- [x] The public PDFs contain geometric figures and synthetic rasters. The private data and university editions are excluded by the Stage 6 Git ignore rule.
+- [x] The public report uses geometric figures and synthetic rasters. The published university presentation includes the authorized PiCam 27 photo panels. The restricted data companion remains in University_Local.
 
 ## 3. Coverage of the course rubric
 

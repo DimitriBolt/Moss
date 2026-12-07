@@ -16,7 +16,6 @@
 \setbeamercolor{footline}{fg=muted}
 \setbeamertemplate{footline}{\leavevmode\hbox{\begin{beamercolorbox}[wd=\paperwidth,ht=2.8ex,dp=1.8ex,leftskip=9mm,rightskip=9mm]{footline}\scriptsize OPTI 637 \enspace $\cdot$ \enspace Dimitri Bolt \hfill \insertframenumber/\inserttotalframenumber\end{beamercolorbox}}}
 \graphicspath{{figures/}{../Final_Report/figures/}}
-\ifdefined\UniversityVersion\newcommand{\variant}[2]{#1}\else\newcommand{\variant}[2]{#2}\fi
 \newcommand{\vect}[1]{\boldsymbol{#1}}
 \newcommand{\noteon}[1]{\begin{beamercolorbox}[sep=7pt,wd=\linewidth]{message}#1\end{beamercolorbox}}
 \begin{document}
@@ -34,7 +33,6 @@
 \end{frame}
 
 \begin{frame}{Why correct images of the basalt slope?}
-\variant{
 \begin{columns}[c,onlytextwidth]
 \column{0.50\linewidth}
 {\Large\bfseries Follow moss as it spreads across the slope.}\par\bigskip
@@ -44,11 +42,6 @@ A fixed camera records the surface over time. Future measurements need a consist
 \includegraphics[width=\linewidth,height=3.95cm,keepaspectratio]{leo_context.jpg}\par
 {\scriptsize LEO C-slope, PiCam 27}
 \end{columns}
-}{
-{\Large\bfseries Follow moss as it spreads across the slope.}\par\bigskip
-The Landscape Evolution Observatory uses fixed cameras to document experimental hillslopes of crushed basalt.\par\medskip
-Future measurements need a consistent mapping from image pixels to positions on the slope.
-}
 \vfill
 \noteon{The metal frame is already in the images. Its edges provide geometric references for estimating radial distortion.}
 \end{frame}
@@ -104,15 +97,10 @@ q_j(k)=\lambda_{\min}(C_j(k)),\qquad
 
 \begin{frame}{What the correction changes in a PiCam 27 photo}
 \centering
-\variant{
 \includegraphics[width=\linewidth,height=3.88cm,keepaspectratio]{real_pair.jpg}\par
 \vspace{1mm}
 \includegraphics[width=\linewidth,height=2.14cm,keepaspectratio]{real_detail.jpg}\par
-\scriptsize P04 \enspace $\cdot$ \enspace January 1, 2024 \enspace $\cdot$ \enspace Pooled \(k=-0.163743\) \enspace $\cdot$ \enspace Cyan samples and orange TLS lines
-}{
-\includegraphics[width=\linewidth,height=5.03cm,keepaspectratio]{native_footprint.pdf}\par
-\small Fixed output grid for pooled \(k=-0.163743\)
-}
+\scriptsize P04 \enspace $\cdot$ \enspace January 1, 2024 \enspace $\cdot$ \enspace Pooled \(k=-0.163743\) \enspace $\cdot$ \enspace Cyan samples and orange TLS lines\space{}
 \end{frame}
 
 \begin{frame}{Straightness improves on every held-out date}

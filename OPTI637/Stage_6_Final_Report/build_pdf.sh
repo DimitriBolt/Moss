@@ -22,16 +22,17 @@ compile() {
 case "${1:-public}" in
     public)
         compile "$project/Final_Report" Final_Report_Public Final_Report.tex
-        compile "$project/Final_Presentation" Final_Presentation_Public Final_Presentation.tex
         ;;
     university)
         compile "$project/University_Local" Final_Report_University \
             '\def\UniversityVersion{1}\input{../Final_Report/Final_Report.tex}'
-        compile "$project/University_Local" Final_Presentation_University \
-            '\def\UniversityVersion{1}\input{../Final_Presentation/Final_Presentation.tex}'
+        ;;
+    presentation)
         ;;
     *)
-        printf '%s\n' 'Usage: sh build_pdf.sh [public|university]' >&2
+        printf '%s\n' 'Usage: sh build_pdf.sh [public|university|presentation]' >&2
         exit 2
         ;;
 esac
+
+compile "$project/Final_Presentation" Final_Presentation_University Final_Presentation.tex
