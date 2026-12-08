@@ -1,27 +1,39 @@
 # Репетиция устной защиты
 
-Откройте [университетские слайды](Final_Presentation_University.pdf). Для первого прохода следуйте указаниям к рисункам. Для второго произнесите английский текст вслух, выделив десять минут на доклад и пять на вопросы. Математические подробности собраны в [карточках RU/EN](Questions_and_Answers_RU_EN.md).
+Откройте [университетские слайды](Final_Presentation_University.pdf). Для первого прохода следуйте указаниям к рисункам. Для второго произнесите английский текст вслух, ориентируясь на расширенный вариант примерно 12:10 с паузами. Официальный регламент — 10 минут доклада и 5 минут вопросов; при строгом ограничении сократите вводные пояснения после хронометража. Математические подробности собраны в [карточках RU/EN](Questions_and_Answers_RU_EN.md).
 
-## 1. Research question · 0:30
+## 1. Research question · 1:15
 
-1. **Что должен понять слушатель.** Исследование начинается с наблюдаемой кромки рамы. Повторные снимки позволяют проверить, работает ли одна поправка для разных дат.
-2. **Что сказать.** Свяжите долгосрочную цель измерения мха с ближайшей задачей коррекции геометрии.
+1. **Что должен понять слушатель.** Свяжите космическую мотивацию, почвообразование, площадь покрытия мхом, масштаб потока снимков и необходимость геометрической коррекции.
+2. **Что сказать.** Объясните, что автоматическая обработка потока — цель; текущий метод извлекает ориентиры полуавтоматически, а затем автоматически оценивает коэффициент и корректирует растр.
 3. **Куда указать.** Покажите базальт внутри рамы, затем проведите указателем вдоль верхнего металла.
 4. **Для вопросов после выступления.** Физические свойства и биологию мха оставьте для обсуждения применения.
 5. **Что запомнить.** Одна камера, четыре даты, один искомый эффективный коэффициент.
 
 **Английский текст**
 
-Look at the metal frame around this basalt slope at Biosphere 2. We want to track how moss spreads across the surface. My question is about the camera. Can we use these edges to find one radial distortion coefficient that works for photographs taken on different dates?
+Biosphere 2 was originally built to study self-sustaining ecosystems for future space settlements, including possible settlements on the Moon and Mars.
+
+Here, at the Landscape Evolution Observatory, or LEO, one major research question is how soil forms from initially barren crushed basalt. Basalt is also relevant to rocky materials on the Moon and Mars. Moss is one of the early colonizers. To monitor its spread, we need to measure the physical area covered by moss.
+
+Several cameras collect images over time. A person can visually compensate for some geometric distortions in a single photograph, but manually correcting thousands of images is not practical. We need a mathematical correction operator that can process incoming images automatically.
+
+My first step is to ask: can one radial distortion coefficient straighten the metal edges of this slope across different dates?
 
 **Русский перевод**
 
-Посмотрите на металлическую раму вокруг этого базальтового склона в Biosphere 2. Мы хотим отслеживать, как мох распространяется по поверхности. Мой вопрос касается камеры. Можно ли по этим кромкам найти один коэффициент радиальной дисторсии, который работает для фотографий, сделанных в разные даты?
+Biosphere 2 первоначально построили для исследования самоподдерживающихся экосистем будущих космических поселений, в том числе возможных поселений на Луне и Марсе.
 
-## 2. Why image geometry matters · 1:15
+Здесь, в Landscape Evolution Observatory, или LEO, один из главных научных вопросов — как из исходно лишённого растительности измельчённого базальта образуется почва. Базальт также имеет отношение к горным породам Луны и Марса. Мох — один из первых организмов, заселяющих поверхность. Для отслеживания его распространения нам нужно измерять физическую площадь покрытия мхом.
+
+Несколько камер собирают изображения с течением времени. Человек может интуитивно компенсировать некоторые геометрические искажения на одной фотографии, но вручную исправлять тысячи изображений непрактично. Нам нужен математический оператор коррекции, который сможет автоматически обрабатывать поступающие изображения.
+
+Мой первый шаг — выяснить, может ли один коэффициент радиальной дисторсии выпрямить металлические кромки этого склона на снимках разных дат.
+
+## 2. Why image geometry matters · 1:40
 
 1. **Что должен понять слушатель.** Изгиб кромки и перспективное изменение формы имеют разную природу. Для полной калибровки известной геометрической информации мало.
-2. **Что сказать.** Назовите известные данные и поясните, почему задача ограничена одной радиальной поправкой.
+2. **Что сказать.** После четырёх типов искажений перечислите шесть недоступных элементов полной калибровки. Положение и ориентация относятся к внешним параметрам и будущей привязке к склону; для текущего выпрямления они не нужны.
 3. **Куда указать.** Сначала покажите квадрат, затем две зелёные сетки. У последней сетки укажите на прямые стороны трапеции.
 4. **Для вопросов после выступления.** Формулы тангенциальной дисторсии и гомографии пригодятся в ответах на вопросы.
 5. **Что запомнить.** Пять примеров. Два радиальных случая — бочкообразная и подушкообразная дисторсии.
@@ -30,13 +42,35 @@ Look at the metal frame around this basalt slope at Biosphere 2. We want to trac
 
 Start with the square grid. Barrel and pincushion distortion bend it in opposite ways. Both are radial. Tangential distortion bends it unevenly. Perspective changes the apparent shape of a square but keeps its sides straight.
 
-We have photographs, their dimensions, and metal edges that we assume are straight. We lack the focal length, the other camera settings, the true distortion center, and the processing history. That makes a full calibration difficult. In this project, I focus on radial lens distortion. Other geometric effects, such as tangential distortion and perspective deformation, will be considered in future work.
+Raw photographs are not yet suitable for reliable comparison of physical moss-covered areas. We need to account for these geometric effects. With complete camera calibration, geometric correction and mapping to a known slope would be much more straightforward.
+
+But in our actual data we do not have a complete calibration:
+
+- First, the precise camera position relative to the slope.
+- Second, the precise camera orientation angles.
+- Third, the focal length and other intrinsic camera parameters.
+- Fourth, the true center of lens distortion.
+- Fifth, the lens distortion coefficients.
+- Finally, the complete history of previous image processing.
+
+What we do have is photographs, their dimensions, and metal edges that we assume are physically straight. I use these edges to estimate radial distortion. Tangential distortion and perspective mapping remain future work.
 
 **Русский перевод**
 
 Начнём с квадратной сетки. Бочкообразная и подушкообразная дисторсии изгибают её в противоположных направлениях. Обе радиальные. Тангенциальная дисторсия изгибает сетку несимметрично. Перспектива меняет видимую форму квадрата, но сохраняет его стороны прямыми.
 
-У нас есть фотографии, их размеры и металлические кромки, которые мы считаем прямыми. Нам неизвестны фокусное расстояние, другие настройки камеры, истинный центр дисторсии и история обработки. Это затрудняет полную калибровку. В этом проекте я сосредоточился на радиальной дисторсии объектива. Другие геометрические эффекты, включая тангенциальную дисторсию и перспективную деформацию, будут рассмотрены в дальнейшей работе.
+Исходные фотографии ещё не подходят для надёжного сравнения физических площадей покрытия мхом. Нужно учесть эти геометрические эффекты. При полной калибровке камеры геометрическая коррекция и привязка к известному склону были бы значительно проще.
+
+Однако для наших реальных данных полной калибровки нет:
+
+- Во-первых, точного положения камеры относительно склона.
+- Во-вторых, точных углов ориентации камеры.
+- В-третьих, фокусного расстояния и других внутренних параметров камеры.
+- В-четвёртых, истинного центра дисторсии объектива.
+- В-пятых, коэффициентов дисторсии объектива.
+- Наконец, полной истории предшествующей обработки изображения.
+
+Зато у нас есть фотографии, их размеры и металлические кромки, которые мы считаем физически прямыми. Я использую эти кромки для оценки радиальной дисторсии. Тангенциальная дисторсия и перспективная привязка остаются задачами дальнейшей работы.
 
 ## 3. Radial distortion · 0:50
 
@@ -54,25 +88,41 @@ Follow one orange arrow. The point moves along a ray through the center. Now fol
 
 Проследите за одной оранжевой стрелкой. Точка движется по лучу через центр. Теперь проследите сплошную кромку от одного конца до другого. Её точки смещаются на разные расстояния, поэтому она изгибается. Пунктирная линия проходит через центр и остаётся прямой. Длинные кромки у границ кадра дают нам видимый изгиб, необходимый для оценки коэффициента.
 
-## 4. From geometry to pixels · 1:05
+## 4. From geometry to pixels · 1:50
 
 1. **Что должен понять слушатель.** Для координаты ориентира и для яркости выходного пикселя нужны противоположные направления отображения.
-2. **Что сказать.** Левая формула переносит точку; правая возвращает адрес источника для интерполяции. В операторной записи f — идеальное изображение, g — измеренные отсчёты, η — ошибка измерения.
+2. **Что сказать.** Последовательно определите все обозначения: двумерные векторы x_d и x_u, скаляр k, норму координаты, прямое корректирующее отображение U_k и обратное D_k, функцию яркости f, вектор измерений g, непрерывно-дискретный оператор H_k и вектор ошибки η (эта, не ν). H_k — оператор формирования измерений, а не оператор коррекции.
 3. **Куда указать.** В левом рисунке две стрелки сходятся к одному месту, а обведённый выход пуст. Справа стрелка идёт от выхода к промежутку между входными отсчётами. Это одномерная схема адресации; в двумерной фотографии билинейная интерполяция использует четыре отсчёта.
 4. **Для вопросов после выступления.** Корни квадратного уравнения, якобиан и явные веса интерполяции оставьте для Q&A.
 5. **Что запомнить.** Радиус угла равен единице. U переносит точки из искажённых координат в исправленные, D выполняет обратный поиск.
 
 **Английский текст**
 
-I measure position from the image center and scale it so the corners have radius one. The left map corrects a landmark. If I push pixels forward and round their positions, two can land together while another location stays empty. Look at the circled output.
+Let me define the notation. I measure position from the assumed image center and scale both axes so that the corners have radius one.
 
-Instead, I start at each output pixel. The right map tells me where to read the input. I interpolate between neighboring samples. In the course model, H combines geometry and sampling, and eta represents measurement error. For fixed geometry, the model is linear in intensity.
+In the left formula, the two-dimensional vector x sub d is the position of a distorted point. The scalar k is the dimensionless radial distortion coefficient. The norm of x sub d is the distance from the center. The mapping U sub k sends this distorted coordinate to its corrected coordinate.
+
+If I apply this mapping to every input pixel and round the positions, two pixels can land together while another output location stays empty. Look at the circled output.
+
+Instead, in the right formula, the two-dimensional vector x sub u is a corrected output coordinate. The inverse mapping D sub k gives the corresponding distorted input coordinate. I use bilinear interpolation between neighboring input pixels to obtain its intensity.
+
+The last equation is the forward imaging model from our course. The function f represents the ideal image intensity. The vector g contains measured pixel intensities. The continuous-to-discrete imaging operator H sub k combines geometric distortion and sampling. The vector eta represents measurement error.
+
+For fixed k, operator H sub k is linear in intensity, but its dependence on k is nonlinear.
 
 **Русский перевод**
 
-Я отсчитываю положение от центра изображения и выбираю масштаб так, чтобы радиус углов был равен единице. Левое отображение исправляет положение ориентира. Если переносить пиксели вперёд и округлять их положения, два пикселя могут попасть в одно место, а другое место останется пустым. Посмотрите на обведённый выход.
+Определю обозначения. Я отсчитываю положение от предполагаемого центра изображения и масштабирую обе оси так, чтобы радиус углов был равен единице.
 
-Поэтому я начинаю с каждого выходного пикселя. Правое отображение указывает, где читать исходное изображение. Между соседними отсчётами я применяю интерполяцию. В модели курса H объединяет геометрию и выборку, а η (эта) обозначает ошибку измерения. При фиксированной геометрии модель линейна по яркости.
+В левой формуле двумерный вектор x_d — координата искажённой точки. Скаляр k — безразмерный коэффициент радиальной дисторсии. Норма x_d — расстояние от центра. Отображение U_k переводит искажённую координату в исправленную.
+
+Если применить это отображение к каждому входному пикселю и округлить координаты, два пикселя могут попасть в одно место, а другое выходное место останется пустым. Посмотрите на обведённый выход.
+
+Поэтому в правой формуле двумерный вектор x_u — исправленная выходная координата. Обратное отображение D_k даёт соответствующую искажённую входную координату. Для вычисления яркости я использую билинейную интерполяцию соседних входных пикселей.
+
+Последнее уравнение — прямая модель формирования изображения из нашего курса. Функция f описывает идеальное распределение яркости. Вектор g содержит измеренные яркости пикселей. Непрерывно-дискретный оператор формирования изображения H_k объединяет геометрическое искажение и дискретизацию. Вектор η обозначает ошибку измерения.
+
+При фиксированном k оператор H_k линеен по яркости, но его зависимость от k нелинейна.
 
 ## 5. Distortion estimation algorithm · 1:25
 
@@ -130,38 +180,62 @@ This PiCam photograph was taken on January first, twenty twenty-four. Here it is
 
 Этот снимок PiCam сделан первого января 2024 года. Вот он до и после коррекции. Проследите нижний край верхней балки на двух увеличенных полосах. Голубые точки — одни и те же отсчёты. Оранжевая прямая подогнана отдельно для каждого вида. Справа точки располагаются ближе к прямой. Размер кадра фиксирован, поэтому некоторые исходные пиксели у края перемещаются за его пределы. При этом для каждого выходного пикселя есть исходная позиция, из которой можно получить яркость.
 
-## 8. Validation and limitations · 1:30
+## 8. Validation and limitations · 1:45
 
-1. **Что должен понять слушатель.** Общая подгонка характеризует имеющиеся данные. Четыре отдельные проверки показывают перенос коэффициента на исключённую дату той же камеры.
-2. **Что сказать.** Прочитайте одну строку матрицы Fit/Test и соответствующую пару столбцов. При измерении ошибки на тестовой дате можно заново подогнать прямую, а коэффициент уже зафиксирован.
+1. **Что должен понять слушатель.** Слайд 7 демонстрирует результат общей подгонки, а слайд 8 отвечает на иной вопрос: сохраняет ли коэффициент пользу на снимке, не участвовавшем в его оценке? Четыре отдельные проверки показывают перенос коэффициента на исключённую дату той же камеры.
+2. **Что сказать.** Прочитайте одну строку матрицы Fit/Test и соответствующую пару столбцов. При измерении ошибки на тестовой дате заново подгоняют прямую, но коэффициент уже зафиксирован. Общий результат 17,673 → 3,217 px — отдельная оценка на всех данных, не результат отложенной проверки.
 3. **Куда указать.** В первой строке P01 исключена из подгонки. На графике P01 серая высота 18,08 px переходит в зелёную 3,16 px. Отдельно покажите общий результат справа под матрицей.
 4. **Для вопросов после выступления.** Чувствительность к сдвигу центра и варианты состава ориентиров обсуждаются в Q&A.
 5. **Что запомнить.** 4 даты × 3 кромки = 12 групп. Общий k ≈ −0,164. Общая ошибка 17,673 → 3,217 px. На исключённых датах снижение 80,60–82,52%. Абсолютные координаты по такой метрике определить нельзя.
 
 **Английский текст**
 
-Each row holds out one date. I fit the coefficient on the other three and score the edges on the date marked Test. Each pair of bars shows that date before and after correction. Straightness error fell by about eighty-one to eighty-three percent. The pooled coefficient is about minus zero point one six four. With all twelve groups pooled, it fell from about seventeen point seven to three point two pixels.
+The previous slide shows a correction using the coefficient fitted to all four photographs. But does the coefficient also work on a photograph that was not used to estimate it?
 
-These are repeat views from one camera. The true center is unknown, and the left edge has the largest residuals. A straighter line can still be in the wrong place.
+Look at the first row of the table. P01 is the test photograph. I estimate the scalar coefficient using only P02, P03 and P04. Then I keep that coefficient fixed and correct the landmarks on P01. I fit new straight lines to its three corrected edges only to measure their residual error, not to change the coefficient.
+
+I repeat this experiment for each of the four dates. Each pair of bars compares the original and corrected straightness error on the test photograph. The error decreases by about eighty-one to eighty-three percent in every case.
+
+Separately, using all twelve edge groups to estimate one coefficient gives about minus zero point one six four. The pooled straightness error falls from about seventeen point seven to three point two pixels.
+
+This supports the use of a shared coefficient for the same camera across the studied dates. It does not prove absolute coordinate accuracy. The true distortion center is unknown, the left edge has the largest residuals, and some peripheral source pixels are lost.
 
 **Русский перевод**
 
-В каждой строке откладывается одна дата. Я оцениваю коэффициент по трём другим и измеряю ошибку кромок на дате с пометкой Test. Каждая пара столбцов показывает эту дату до и после коррекции. Ошибка прямолинейности уменьшилась примерно на восемьдесят один — восемьдесят три процента. Общий коэффициент равен примерно минус 0,164. При объединении всех двенадцати групп ошибка уменьшилась примерно с 17,7 до 3,2 пикселя.
+На предыдущем слайде показана коррекция с коэффициентом, оценённым по всем четырём фотографиям. Но работает ли этот коэффициент на фотографии, которая не использовалась для его оценки?
 
-Это повторные наблюдения одной камерой. Истинный центр неизвестен, и у левой кромки наибольшие остаточные отклонения. Более прямая линия всё ещё может оказаться в неверном месте.
+Посмотрите на первую строку таблицы. P01 — тестовая фотография. Я оцениваю скалярный коэффициент только по P02, P03 и P04. Затем фиксирую этот коэффициент и исправляю координаты ориентиров P01. Я заново подгоняю прямые к её трём исправленным кромкам только для измерения остаточной ошибки, а не для изменения коэффициента.
+
+Я повторяю этот эксперимент для каждой из четырёх дат. Каждая пара столбцов сравнивает исходную и исправленную ошибку прямолинейности на тестовой фотографии. Во всех случаях ошибка снижается примерно на 81–83 процента.
+
+Отдельно, при оценке одного коэффициента по всем двенадцати группам кромок, его значение составляет приблизительно минус 0,164. Общая ошибка прямолинейности снижается приблизительно с 17,7 до 3,2 пикселя.
+
+Это обосновывает использование общего коэффициента для одной камеры на исследованных датах. Но не доказывает абсолютную точность координат. Истинный центр дисторсии неизвестен, у левой кромки наибольшие остаточные отклонения, и часть периферийных исходных пикселей теряется.
 
 ## 9. Conclusion and future work · 0:55
 
 1. **Что должен понять слушатель.** Исправление геометрии — выполненный шаг к измерению площади мха. Физические единицы появятся после привязки изображения к поверхности.
-2. **Что сказать.** Подведите итог одной фразой. Следом назовите два будущих шага и закончите доклад.
+2. **Что сказать.** Произнесите номера всех трёх пунктов вслух и указывайте на соответствующую строку. Отделите выполненную работу от будущих шагов.
 3. **Куда указать.** Покажите три строки последовательно. Сначала геометрическая коррекция, затем привязка к склону, затем измерение отмеченных участков мха.
 4. **Для вопросов после выступления.** Биомасса потребовала бы дополнительных биологических измерений или модели; текущий результат касается геометрии.
 5. **Что запомнить.** Перенос проверен для четырёх дат PiCam 27 и принятого протокола. Для площади нужны выделение мха и масштаб на поверхности.
 
 **Английский текст**
 
-One coefficient straightened the frame across four dates. Next we need to study the remaining geometric effects and map image positions onto the slope. Then we can identify moss patches and estimate their physical area within the retained field of view. Thank you.
+Point number one: completed. For PiCam 27, one shared radial distortion coefficient straightened the frame across four dates. All four held-out dates improved as well.
+
+Point number two: our next step. We need to investigate the remaining lens and perspective effects and map image coordinates onto the slope using independent geometric references.
+
+Point number three: our long-term goal. We can then identify moss patches and estimate their physical area within the retained field of view.
+
+Thank you.
 
 **Русский перевод**
 
-Один коэффициент выпрямил кромки рамы на четырёх датах. Далее нам предстоит изучить оставшиеся геометрические эффекты и связать положения в изображении с положениями на склоне. Затем мы сможем выделить участки мха и оценить их физическую площадь в пределах сохранившегося поля зрения. Спасибо.
+Пункт номер один: выполнено. Для PiCam 27 один общий коэффициент радиальной дисторсии выпрямил кромки рамы на четырёх датах. Все четыре отложенные даты также показали улучшение.
+
+Пункт номер два: наш следующий шаг. Нам нужно исследовать оставшиеся эффекты объектива и перспективы и связать координаты изображения со склоном с помощью независимых геометрических ориентиров.
+
+Пункт номер три: наша долгосрочная цель. После этого мы сможем выделять участки мха и оценивать их физическую площадь в пределах сохранившегося поля зрения.
+
+Спасибо.
