@@ -1,57 +1,50 @@
 # Presentation script
 
-**Dimitri Bolt · OPTI 637 · December 8, 2026**
-
-**Planned duration** 10 minutes, including pauses to point to figures. The Q&A follows.
+**Dimitri Bolt · OPTI 637 · University of Arizona**
+Ten minutes including pointing and pauses. Five minutes for questions follow.
 
 ## 1. Research question · 0:30
 
-My project asks whether one number can straighten metal edges in photographs from the same camera on different dates. These images come from the Landscape Evolution Observatory at Biosphere 2. Below, I explain how the distortion model works, how I estimated its coefficient, and how I tested the correction on dates left out of the fit.
+Look at the metal frame around this basalt slope at Biosphere 2. We want to track how moss spreads across the surface. My question is about the camera. Can we use these edges to find one radial distortion coefficient that works for photographs taken on different dates?
 
-## 2. Why the geometry matters · 0:55
+## 2. Why image geometry matters · 1:15
 
-Biosphere 2 has three experimental hillslopes filled with crushed basalt. Fixed cameras photograph the evolving surface. One long-term goal is to track how moss spreads across that surface. To do that quantitatively, we eventually need to connect positions in the photographs to positions on the slope.
+Start with the square grid. Barrel and pincushion distortion bend it in opposite ways. Both are radial. Tangential distortion bends it unevenly. Perspective changes the apparent shape of a square but keeps its sides straight.
 
-Here, the metal structure around the slope gives us a reference. In perspective projection, a straight spatial edge should appear as a straight line. Some long frame edges are visibly bowed. My question starts with that observable feature. Can we use the edges themselves to estimate a radial correction that works across dates?
+We have photographs, their dimensions, and metal edges that we assume are straight. We lack the focal length, the other camera settings, the true distortion center, and the processing history. That makes a full calibration difficult. In this project, I focus on radial lens distortion. Other geometric effects, such as tangential distortion and perspective deformation, will be considered in future work.
 
-## 3. What radial distortion does · 0:55
+## 3. Radial distortion · 0:50
 
-In the diagram, both panels show the same two lines. Follow the teal line from left to right. The line bows after the distortion. The dashed line passes through the center and stays straight. Each point moves inward or outward along its own ray. Because that direction is preserved, points on a line through the center remain on the same line for any coefficient in the model.
+Follow one orange arrow. The point moves along a ray through the center. Now follow the solid edge from end to end. Its points move by different amounts, so it bends. The dashed line goes through the center and stays straight. Long edges near the margins give us the visible bend we need to estimate the coefficient.
 
-That explains why landmark selection matters. Long edges away from the center can show a visible change in curvature across their length. An edge through the center cannot provide that signal by itself.
+## 4. From geometry to pixels · 1:05
 
-## 4. From geometry to pixels · 1:15
+I measure position from the image center and scale it so the corners have radius one. The left map corrects a landmark. If I push pixels forward and round their positions, two can land together while another location stays empty. Look at the circled output.
 
-First I subtract the geometric center of the image and use the same normalization scale in both directions. In these coordinates the image corners have radius one. The map on the left, U, takes a detected point from distorted coordinates to corrected coordinates. The map on the right, D, sends a position the other way. It comes from solving a quadratic for the radius and choosing the branch that gives the identity at zero distortion.
+Instead, I start at each output pixel. The right map tells me where to read the input. I interpolate between neighboring samples. In the course model, H combines geometry and sampling, and eta represents measurement error. For fixed geometry, the model is linear in intensity.
 
-To fill a corrected image, I start at each desired output pixel. I use D to find where that pixel came from and interpolate four neighboring input samples. For a fixed coefficient, the locations and weights are fixed. The forward operator is linear in intensity. The coefficient changes the locations nonlinearly.
+## 5. Distortion estimation algorithm · 1:25
 
-## 5. How I estimate the coefficient · 1:15
+The key idea of my method is to estimate the distortion coefficient using structural elements that are assumed to be physically straight. For each candidate coefficient, I correct the landmark coordinates, fit straight lines using Total Least Squares, and calculate the remaining straightness error. The optimal coefficient minimizes this error. Finally, I use the estimated coefficient to correct the entire image.
 
-In each photograph I use the upper, left and right metal edges. I choose guides and gaps by hand. Code finds local gradient peaks and refines each position to subpixel precision.
+In the photographs, I mark guides and gaps by hand. Code finds gradient peaks and refines their positions to subpixel precision. Follow the top, left and right edges from A to C. In the small boxes, watch the orange distances shrink. I square them, average within each edge on each date, and sum those averages.
 
-For a trial coefficient, I move all the points and fit a line to each group. Each group represents one edge on one date. Total least squares measures distance perpendicular to the line, so it works for the upper and side edges in the same way. The smallest eigenvalue of the centered scatter matrix gives the mean squared distance. Adding those errors gives equal influence to each group, even when their point counts differ. I search a grid of coefficients, refine the candidate minima, and check the endpoints.
+## 6. Synthetic validation · 1:10
 
-## 6. Synthetic image with known ground truth · 1:00
+Since the true undistorted geometry of the Biosphere 2 photographs is unknown, we cannot directly measure the accuracy of the reconstruction. Therefore, I first conducted controlled synthetic experiments with known ground truth and known distortion parameters.
 
-Before testing the real photographs, I distorted a synthetic pattern with a known coefficient. I estimated the coefficient from noisy synthetic edge points, then reconstructed the image. Look at the long line segments in the three panels. The corrected pattern recovers much of the original layout.
+I distorted the original on the left. The estimator used noisy landmarks without seeing the true coefficient. Compare the reconstruction on the right with the original. On the common valid region, intensity error fell by about eighty-nine percent. Using the true coefficient gave a slightly smaller error.
 
-On the common valid region, the intensity error fell by about eighty-nine percent. Using the true coefficient gave a slightly smaller error. There is still some intensity error because distortion and correction both use interpolation. This test is possible because the original synthetic image is available at known coordinates.
+## 7. Real photograph: before and after · 1:20
 
-## 7. Before and after on a real photo · 1:20
+This PiCam photograph was taken on January first, twenty twenty-four. Here it is before and after correction. Follow the lower rim of the upper beam in the two enlarged strips. The cyan dots are the same samples. The orange line is fitted separately in each view. On the right, the dots follow the line more closely. The frame size stays fixed, so some source pixels near the margins move outside it. Every output pixel still has a source to read.
 
-Here is the PiCam 27 photograph from January first, 2024. The original is on the left. The image on the right uses the single coefficient fitted across all four dates. The two views have the same pixel dimensions.
+## 8. Validation and limitations · 1:30
 
-Now look at the two strips below. They follow the lower rim of the upper metal member in the same horizontal window. The cyan dots mark the same edge samples, and each orange line is fitted separately. The change is easiest to see by following the cyan points from the ends to the middle. The bowed pattern becomes much flatter. The image also illustrates the peripheral crop. As the map expands the margins, some source positions move beyond the fixed output rectangle.
+Each row holds out one date. I fit the coefficient on the other three and score the edges on the date marked Test. Each pair of bars shows that date before and after correction. Straightness error fell by about eighty-one to eighty-three percent. The pooled coefficient is about minus zero point one six four. With all twelve groups pooled, it fell from about seventeen point seven to three point two pixels.
 
-## 8. Held-out evidence and limits · 1:45
+These are repeat views from one camera. The true center is unknown, and the left edge has the largest residuals. A straighter line can still be in the wrong place.
 
-Across all twelve date and edge groups, the pooled straightness error decreased from about seventeen point seven pixels to three point two. To test transfer, I set one date aside and fitted the coefficient on the other three. I then used the three edges on the held-out date only for scoring. I repeated this for every date. In the plot, the paired bars show error before and after that procedure. The reductions range from about eighty-one to eighty-three percent.
+## 9. Conclusion and future work · 0:55
 
-These are repeat views of the same metal structures from one camera. The left edge consistently has larger residuals. Sampling and coverage also answer different questions. Every output pixel can look up a valid source sample. About eighty-three percent of source centers land inside the chosen output canvas. The peripheral points can still contribute to the straightness score in coordinate space.
-
-## 9. Conclusion · 1:05
-
-A pooled coefficient near minus zero point one six four straightened the observed landmarks across the four dates. The result transfers in the held-out tests with the same camera and extraction protocol. The coefficient belongs to this model and the chosen center. For a practical application, I would keep track of which part of the original frame survives the warp, especially near the side edges.
-
-This gives future moss analysis a geometrically more consistent image within the retained field of view. Measuring a physical area would also require independent information to map that part of the corrected image to the slope. Thank you.
+One coefficient straightened the frame across four dates. Next we need to study the remaining geometric effects and map image positions onto the slope. Then we can identify moss patches and estimate their physical area within the retained field of view. Thank you.

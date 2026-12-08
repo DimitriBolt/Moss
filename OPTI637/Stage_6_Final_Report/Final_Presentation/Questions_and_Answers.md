@@ -63,3 +63,23 @@
 16. **How does this connect to OPTI 637?**
 
     It applies continuous-to-discrete modeling, linearity at fixed geometry, eigenanalysis in total least squares, and bounded optimization for the inverse problem. The synthetic and held-out experiments evaluate distinct aspects of the result.
+
+17. **What does the Jacobian tell you?**
+
+   For radius $r$, the tangential stretch is $1/(1+kr^2)$ and the radial stretch is $(1-kr^2)/(1+kr^2)^2$. Both are positive on the normalized source disk for $\lvert k\rvert\le1/4$. The map preserves orientation and the radial order of points.
+
+18. **Which quadratic root is physical?**
+
+   Choose the root that stays finite and returns the input when the distortion goes to zero. Rationalization gives $r=2t/(1+\sqrt{1-4kt^2})$ for corrected radius $t$. It also gives $r=0$ at the center.
+
+19. **What exactly is minimized in the three panels?**
+
+   For each coefficient, refit the TLS line for every group. Square its perpendicular distances, average within the group, and add the group means. The small plot inside each fitted panel magnifies the top group’s normal offsets.
+
+20. **Why is the oracle image still imperfect?**
+
+   The oracle uses the generating coefficient. Both distortion and correction interpolate sampled intensities. Even exact continuous coordinates cannot restore every original sample after two interpolations. The oracle intensity RMSE is 0.01455 on the common mask.
+
+21. **Why does perspective matter if the corrected edges are straight?**
+
+   Perspective can keep a physical edge straight while changing position, scale and apparent area. Measuring square meters requires independent references on the slope and a map from corrected pixels to surface coordinates.

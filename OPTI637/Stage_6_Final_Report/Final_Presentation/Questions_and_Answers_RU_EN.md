@@ -97,3 +97,33 @@
 **RU.** Здесь соединяются непрерывно-дискретная модель изображения, линейность по яркости при фиксированной геометрии, собственные значения в TLS и оптимизация в обратной задаче. Синтетика проверяет восстановление известного эталона, а отложенные даты — перенос коррекции на реальные кадры.
 
 **EN. How does this connect to OPTI 637?**  It applies continuous-to-discrete modeling, linearity at fixed geometry, eigenanalysis in total least squares, and bounded optimization for the inverse problem. The synthetic and held-out experiments evaluate distinct aspects of the result.
+
+## 17. Что показывает якобиан коррекции? · слайд 4
+
+**RU.** Для точки $\mathbf x$ положим $r=\lVert\mathbf x\rVert$. Дифференцируя $U_k$, получаем $J=I/(1+kr^2)-2k\mathbf x\mathbf x^T/(1+kr^2)^2$. Для касательного вектора второй член равен нулю. Для радиального он даёт множитель $r^2$ внутри внешнего произведения. Отсюда растяжения $1/(1+kr^2)$ и $(1-kr^2)/(1+kr^2)^2$. При $r\le1$ и $\lvert k\rvert\le1/4$ оба положительны. Положительное радиальное растяжение даёт строгое возрастание исправленного радиуса.
+
+**EN. What does the Jacobian tell you?** For radius $r$, the tangential stretch is $1/(1+kr^2)$ and the radial stretch is $(1-kr^2)/(1+kr^2)^2$. Both are positive on the normalized source disk for $\lvert k\rvert\le1/4$. The map preserves orientation and the radial order of points.
+
+## 18. Как выбирается физическая ветвь обратного отображения? · слайд 4
+
+**RU.** Из $t=r/(1+kr^2)$ следует $ktr^2-r+t=0$. При ненулевых $k,t$ корень с плюсом перед радикалом расходится при $k\to0$. В корне со знаком минус умножаем числитель и знаменатель на $1+\sqrt{1-4kt^2}$. Числитель превращается в $4kt^2$. Сократив на $2kt$, получаем формулу в английском ответе. При $k=0$ она даёт $r=t$.
+
+**EN. Which quadratic root is physical?** Choose the root that stays finite and returns the input when the distortion goes to zero. Rationalization gives $r=2t/(1+\sqrt{1-4kt^2})$ for corrected radius $t$. It also gives $r=0$ at the center.
+
+## 19. Что именно минимизируется на схеме с тремя панелями? · слайд 5
+
+**RU.** Если $d_{ji}$ — ортогональное расстояние точки $i$ до заново подобранной прямой группы $j$, то $Q(k)=\sum_j N_j^{-1}\sum_i d_{ji}(k)^2$. Здесь $N_j$ — число точек в группе. Нормировка даёт каждой группе один вес. Для матрицы рассеяния с делителем $N_j$ средний квадрат — меньшее собственное значение. В учебной схеме одна дата и три группы, в реальном общем расчёте — двенадцать групп.
+
+**EN. What exactly is minimized in the three panels?** For each coefficient, refit the TLS line for every group. Square its perpendicular distances, average within the group, and add the group means. The small plot inside each fitted panel magnifies the top group’s normal offsets.
+
+## 20. Почему при истинном коэффициенте всё ещё есть ошибка яркости? · слайд 6
+
+**RU.** Эталонный коэффициент известен только тому, кто задаёт синтетическое искажение. Растр интерполируется при создании искажённого изображения и при восстановлении. Поэтому даже точная геометрическая карта оставляет различия в яркости. С исходным растром сравниваются одни и те же допустимые центры для всех вариантов.
+
+**EN. Why is the oracle image still imperfect?** The oracle uses the generating coefficient. Both distortion and correction interpolate sampled intensities. Even exact continuous coordinates cannot restore every original sample after two interpolations. The oracle intensity RMSE is 0.01455 on the common mask.
+
+## 21. Почему нужна перспективная привязка после выпрямления кромок? · слайд 9
+
+**RU.** Центральная проекция сохраняет прямолинейность в невырожденном случае. Коэффициент, выбранный по изгибу кромок, не задаёт масштаб на поверхности. Для площади нужны независимые опорные координаты, модель отображения на склон и выделенные участки мха.
+
+**EN. Why does perspective matter if the corrected edges are straight?** Perspective can keep a physical edge straight while changing position, scale and apparent area. Measuring square meters requires independent references on the slope and a map from corrected pixels to surface coordinates.

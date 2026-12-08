@@ -7,7 +7,7 @@
 - [x] The abstract is a single 166-word paragraph with six keywords. References are numbered in order of first citation. The manuscript has no running headers, footers or page numbers.
 - [x] The main text uses the original number (7.227) for the displayed equation from Barrett and Myers, *Foundations of Image Science*. Appendix citations retain (7.228), (8.51), and (15.4). The project equations have their own numbering.
 - [x] All seven pages of each report and all nine university slides were rendered and inspected. Figure captions, tables, math symbols, plot labels and margins were checked at the final layout. The university edition includes the P04 full-frame pair and the upper-rim detail at a common scale.
-- [x] The Beamer source, the 958-word script with a 10:00 timing plan, and 16 oral Q&A prompts are included. The timing is planned.
+- [x] The Beamer source, the 713-word script with a 10:00 timing plan, and 21 oral Q&A prompts are included. The timing is planned.
 
 ## 2. Mathematics and numerical validation
 

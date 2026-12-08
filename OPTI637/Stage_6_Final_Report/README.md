@@ -12,6 +12,8 @@ The division-model fit shares one effective coefficient across four PiCam 27 pho
 | Numerical materials | [Reproduction guide](Supplementary_Materials/README.md) · [Package builder](Supplementary_Materials/package_materials.py) · [Figure code](Supplementary_Materials/make_figures.py) |
 | Checks | [Claim traceability](Quality_Assurance/Claim_Traceability.csv) · [Final QA](Quality_Assurance/Final_QA_Checklist.md) · [Submission checklist](Quality_Assurance/Submission_Checklist.md) |
 
-The nine-slide university presentation includes the authorized PiCam 27 photographs. From this directory, run `sh build_pdf.sh presentation` to rebuild it from the Beamer source, the three photographic panels in `Final_Presentation/figures`, and the shared charts in `Final_Report/figures`.
+The nine-slide university presentation includes the authorized PiCam 27 photographs. From this directory, run `sh build_pdf.sh presentation` to rebuild it from the Beamer source, the photographic panels and teaching diagrams in `Final_Presentation/figures`, and the shared charts in `Final_Report/figures`.
+
+The 713-word talk allows ten minutes for speech and figure pauses, followed by five minutes for questions. The [teaching figure source](Final_Presentation/make_teaching_figures.py) regenerates the four vector diagrams using NumPy, SciPy and Matplotlib. Each TLS panel uses the same illustrative points with fresh orthogonal line fits. The real photographs, synthetic raster comparison and held-out bars come from the accepted experiment.
 
 The SPIE report has public and university editions. Run `sh build_pdf.sh public` for the public report and the presentation. For the university report, place its image panels in `University_Local/figures` and run `sh build_pdf.sh university`. Both commands build the same presentation in `Final_Presentation`. Report builds require the SPIE class and NewTX fonts.
