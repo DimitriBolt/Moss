@@ -16,6 +16,7 @@ class Config:
     page_size: int
     max_pixels: int
     include: tuple
+    box: dict | None = None
 
 
 def strings(value):
@@ -30,6 +31,18 @@ def load_config(path):
     path = Path(path)
     with path.open("rb") as stream:
         data = tomllib.load(stream)
+    if "box" in data:
+        b = data["box"]
+        keys = {"folder_id", "token_env", "max_files", "max_bytes", "timeout_ms"}
+        if not isinstance(b, dict) or b.keys() != keys:
+            raise ValueError("invalid Box settings")
+        if not isinstance(b["folder_id"], str) or not b["folder_id"].isascii() or not b["folder_id"].isdigit() or b["folder_id"] == "0":
+            raise ValueError("expected a non-root Box folder ID")
+        if not isinstance(b["token_env"], str) or not b["token_env"].startswith("MOSS_BOX_") or not b["token_env"].isidentifier():
+            raise ValueError("expected a protected MOSS_BOX_ environment reference")
+        for key, limit in (("max_files", 20), ("max_bytes", 512 * 1024**2), ("timeout_ms", 120000)):
+            if type(b[key]) is not int or not 1 <= b[key] <= limit:
+                raise ValueError("invalid Box pilot limit")
     required = {"root", "source_id", "catalog", "slopes", "cameras", "derivatives"}
     if not required <= data.keys() <= set(Config.__annotations__):
         raise ValueError("missing or unknown configuration key")
@@ -41,7 +54,7 @@ def load_config(path):
     for key in ("root", "catalog"):
         data[key] = (path.parent / data[key]).resolve()
     root, catalog = data["root"], data["catalog"]
-    if not root.is_dir() or catalog.is_relative_to(root) or not catalog.parent.is_dir():
+    if not root.is_dir() or (not data.get("box") and catalog.is_relative_to(root)) or not catalog.parent.is_dir():
         raise ValueError("check archive and external catalog directories")
     for key in ("slopes", "cameras"):
         data[key] = strings(data[key])
@@ -64,4 +77,6 @@ def load_config(path):
     for name in data["include"]:
         if Path(name).is_absolute() or ".." in Path(name).parts or str(Path(name)) != name or name == ".":
             raise ValueError("include requires canonical relative filenames")
+    if data.get("box") and (data["page_size"] > 1000 or any(not n.isascii() or not n.isdigit() for n in data["include"])):
+        raise ValueError("Box requires numeric file IDs and page size <= 1000")
     return Config(**data)

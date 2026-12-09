@@ -1,0 +1,22 @@
+source_id = "box-pilot"
+root = "." # trusted private work directory for temporary files and fetch output
+catalog = "inventory.sqlite"
+slopes = ["C"]
+cameras = ["3", "9", "15", "21", "27"]
+formats = ["JPEG", "PNG"]
+page_size = 128
+max_pixels = 50000000
+# Replace synthetic IDs in a private *.local.toml; omit include for manifest only.
+include = ["101", "102"]
+
+[box]
+folder_id = "123"
+token_env = "MOSS_BOX_ACCESS_TOKEN"
+max_files = 20
+max_bytes = 536870912
+timeout_ms = 30000
+
+[derivatives]
+raw_masks = ["_mask", "raw_mask"]
+color_masks = ["_mask_color", "color_mask"]
+overlays = ["_overlay", "overlay"]

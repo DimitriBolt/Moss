@@ -22,7 +22,10 @@ def main(argv=None):
     rows = catalog.add_parser("list")
     for key in ("slope", "camera", "date", "date-from", "date-to", "modality", "product", "status", "freshness"):
         rows.add_argument("--" + key)
-    for cmd in (scan, report, rows):
+    box = commands.add_parser("box").add_subparsers(dest="action", required=True)
+    probe = box.add_parser("probe")
+    manifest = box.add_parser("manifest")
+    for cmd in (scan, report, rows, probe, manifest):
         cmd.add_argument("--config", required=True)
         cmd.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
@@ -33,7 +36,22 @@ def main(argv=None):
         return 2
     try:
         code = 0
-        if args.command == "inventory":
+        if args.command == "box" or (args.command == "inventory" and config.box):
+            from .sources.box import BoxSource
+            source = BoxSource(config)
+            if args.command == "box":
+                result = source.probe() if args.action == "probe" else source.manifest()
+                code = int(result.get("state") == "partial")
+            else:
+                result = source.plan()
+                code = int(bool(result["reasons"]))
+                if not args.dry_run:
+                    print(json.dumps({"plan": result}), file=sys.stderr, flush=True)
+                    with closing(connect(config)) as db:
+                        result = inventory(db, source)
+                        code = int(bool(result["problems"] or result["state"] != "complete"))
+                        result["summary"] = summary(db, config.source_id)
+        elif args.command == "inventory":
             with closing(connect(config, memory=args.dry_run)) as db:
                 result = inventory(db, LocalSource(config))
                 code = int(bool(result["problems"] or result["state"] != "complete"))

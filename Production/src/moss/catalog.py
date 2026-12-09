@@ -88,6 +88,8 @@ def observe(db, source, entry, run):
 def inventory(db, source: Source):
     cfg = source.config
     scope = json.dumps(sorted(cfg.include))
+    if cfg.box:
+        scope = json.dumps(["box", cfg.box["folder_id"], sorted(cfg.include)])
     stats = dict(files=0, bytes=0, added=0, changed=0, problems=0, missing=0)
     with db:
         db.execute("INSERT OR IGNORE INTO sources VALUES(?,?)", (cfg.source_id, scope))
