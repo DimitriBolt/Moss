@@ -20,7 +20,7 @@ def main(argv=None):
     catalog = commands.add_parser("catalog").add_subparsers(dest="action", required=True)
     report = catalog.add_parser("summary")
     rows = catalog.add_parser("list")
-    for key in ("slope", "camera", "date", "date-from", "date-to", "modality", "product", "status"):
+    for key in ("slope", "camera", "date", "date-from", "date-to", "modality", "product", "status", "freshness"):
         rows.add_argument("--" + key)
     for cmd in (scan, report, rows):
         cmd.add_argument("--config", required=True)

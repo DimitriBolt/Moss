@@ -1,29 +1,15 @@
 """POSIX read-only traversal. One LocalSource instance represents one scan."""
 from contextlib import contextmanager, ExitStack
-from hashlib import sha256
 import os
 from pathlib import Path
 import stat
 import tempfile
 
-from .base import Entry, Page
-
-
-class Changed(OSError):
-    pass
+from .base import Changed, Completion, Entry, Page, digest
 
 
 def token(s):
     return ":".join(str(i) for i in (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns))
-
-
-def digest(stream, out=None):
-    h = sha256()
-    while chunk := stream.read(1024 * 1024):
-        h.update(chunk)
-        if out is not None:
-            out.write(chunk)
-    return h.hexdigest()
 
 
 class LocalSource:
@@ -88,8 +74,22 @@ class LocalSource:
                     str(stop) if stop < len(self.names) else None)
 
     def complete(self):
-        entries, dirs, issues = self._snapshot()
-        return not (issues or self.issues) and entries == self.entries and dirs == self.directories
+        try:
+            entries, dirs, issues = self._snapshot()
+        except OSError:
+            return Completion(dict(self.issues), ("recheck_unavailable",))
+        failures = self.issues | issues
+        for name in self.entries.keys() | entries.keys():
+            if name in failures:
+                continue
+            if name not in self.entries:
+                failures[name] = "appeared_at_recheck"
+            elif name not in entries:
+                failures[name] = "absent_at_recheck"
+            elif entries[name] != self.entries[name]:
+                failures[name] = "changed_at_recheck"
+        reasons = ("directory_changed_at_recheck",) if dirs != self.directories else ()
+        return Completion(failures, reasons)
 
     @contextmanager
     def reader(self, name, version):

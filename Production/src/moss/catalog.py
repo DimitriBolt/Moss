@@ -1,10 +1,11 @@
 """One transaction per scan. History records content transitions independently of paths."""
+from collections import Counter
 from datetime import datetime, timezone
 import json
 import sqlite3
 
 from .inspection import identify, inspect
-from .sources.local import Changed, digest
+from .sources.base import Changed, Source, digest
 
 SCHEMA = """
 CREATE TABLE sources(id TEXT PRIMARY KEY, scope TEXT NOT NULL);
@@ -61,10 +62,12 @@ def mark(db, source, path, run, status):
 
 
 def observe(db, source, entry, run):
+    name = entry.name or entry.object_id
     with source.reader(entry.object_id, entry.version) as stream:
         sha = digest(stream)
-        meta, failure, issues = inspect(stream, entry.object_id, source.config)
-    record = identify(entry.object_id, meta, failure, issues, source.config)
+        meta, failure, issues = inspect(stream, name, source.config)
+    record = identify(name, meta, failure, issues, source.config)
+    record["name"] = name
     obj = mark(db, entry.source_id, entry.object_id, run, record["status"])
     previous = db.execute("SELECT seq,hash FROM versions WHERE object=? ORDER BY seq DESC LIMIT 1",
                           (obj,)).fetchone()
@@ -82,7 +85,7 @@ def observe(db, source, entry, run):
     return new, seq, record["status"]
 
 
-def inventory(db, source):
+def inventory(db, source: Source):
     cfg = source.config
     scope = json.dumps(sorted(cfg.include))
     stats = dict(files=0, bytes=0, added=0, changed=0, problems=0, missing=0)
@@ -99,13 +102,15 @@ def inventory(db, source):
             db.execute("BEGIN IMMEDIATE")
             cursor = None
             seen = {}
-            complete = True
+            reasons = Counter()
             while True:
                 page = source.list_page(cursor)
                 for entry in page.entries:
+                    if entry.source_id != cfg.source_id:
+                        raise ValueError("entry belongs to another source")
                     if entry.object_id in seen:
                         if seen[entry.object_id] != entry.version:
-                            complete = False
+                            reasons["conflicting_page_version"] += 1
                             mark(db, cfg.source_id, entry.object_id, run, "changed")
                             stats["problems"] += 1
                         continue
@@ -117,20 +122,26 @@ def inventory(db, source):
                     except OSError as exc:
                         status = "changed" if isinstance(exc, (Changed, FileNotFoundError)) else "inaccessible"
                         mark(db, cfg.source_id, entry.object_id, run, status)
-                        complete = False
+                        reasons[status] += 1
                     stats["files"] += 1
                     stats["bytes"] += entry.size
                     stats["problems"] += status not in ("original", "derived")
                 cursor = page.next_cursor
                 if cursor is None:
                     break
-            for path, reason in source.issues.items():
+            completion = source.complete()
+            for path, reason in completion.issues.items():
+                reasons[reason] += 1
                 mark(db, cfg.source_id, path, run, reason)
                 stats["problems"] += 1
-            complete = source.complete() and complete
+            reasons.update(completion.reasons)
+            stats["problems"] += len(completion.reasons)
+            stats["reasons"] = dict(reasons)
+            complete = not reasons
             if complete:
                 stats["missing"] = db.execute("""UPDATE objects SET status='missing'
                     WHERE source=? AND seen<>? AND status<>'missing'""", (cfg.source_id, run)).rowcount
+            stats["run_id"] = run
             stats["state"] = "complete" if complete else "partial"
             db.execute("UPDATE runs SET finished=?,state=?,details=? WHERE id=?",
                        (now(), stats["state"], json.dumps(stats), run))
@@ -142,19 +153,37 @@ def inventory(db, source):
 
 
 def records(db, source, filters=None):
-    rows = db.execute("""SELECT o.id,o.source,o.path,o.status,b.seq,b.token,b.mtime_ns,
+    rows = db.execute("""SELECT o.id,o.source,o.path,o.status,o.seen AS seen_run,
+        seen.state AS seen_state, latest.id AS latest_run, latest.state AS latest_state,b.seq,b.token,b.mtime_ns,
         b.identity,b.metadata,v.hash,c.size FROM objects o LEFT JOIN observations b ON b.object=o.id
         LEFT JOIN versions v ON v.object=b.object AND v.seq=b.seq LEFT JOIN contents c ON c.hash=v.hash
+        JOIN runs seen ON seen.id=o.seen
+        JOIN runs latest ON latest.id=(SELECT MAX(id) FROM runs WHERE source=o.source)
         WHERE o.source=? ORDER BY o.path""", (source,))
     for row in rows:
         data = dict(row)
         identity = json.loads(data.pop("identity") or "{}")
         identity.pop("status", None)
-        if data["status"] in ("changed", "inaccessible", "excluded_special"):
+        status = data["status"]
+        confirmed_run = data["latest_state"] == "complete"
+        fresh = confirmed_run and data["seen_run"] == data["latest_run"]
+        failure = status in ("changed", "inaccessible", "excluded_special",
+                             "changed_at_recheck", "absent_at_recheck", "appeared_at_recheck")
+        if confirmed_run and status == "missing":
+            data["freshness"] = "absent"
+        elif fresh and not failure:
+            data["freshness"] = "confirmed"
+        else:
+            data["freshness"] = "unconfirmed"
+            if not failure:
+                data["status"] = "unconfirmed"
+            elif status.endswith("_at_recheck"):
+                data["status"] = "changed"
             # A past version is still queryable in history but cannot describe today's bytes.
             for key in ("token", "hash", "size", "mtime_ns", "seq"):
                 data[key] = None
-            identity = {"reasons": [data["status"]]}
+            reason = status if failure else "scan_" + data["latest_state"]
+            identity = {"reasons": [reason]}
             data["metadata"] = None
         data.update(identity)
         data["metadata"] = json.loads(data["metadata"] or "{}")
@@ -176,18 +205,36 @@ def matches(record, filters):
 
 
 def summary(db, source):
-    from collections import Counter
-    counts = {key: Counter() for key in ("camera", "modality", "product", "status", "dimensions")}
+    # A concurrent scan may commit between the run lookup and the row iteration.
+    db.execute("SAVEPOINT read_summary")
+    try:
+        return _summary(db, source)
+    finally:
+        db.execute("RELEASE read_summary")
+
+
+def _summary(db, source):
+    counts = {key: Counter() for key in ("camera", "modality", "product", "status", "dimensions", "freshness")}
     hashes, dates = set(), set()
     total = decoded = hashed = 0
+    last = db.execute("SELECT id,state,details FROM runs WHERE source=? ORDER BY id DESC LIMIT 1",
+                      (source,)).fetchone()
+    latest = None
+    if last:
+        details = json.loads(last["details"] or "{}")
+        reasons = details.get("reasons", {})
+        if last["state"] == "partial" and not reasons:
+            reasons = {"legacy_partial_unspecified": 1}
+        latest = dict(id=last["id"], state=last["state"], reasons=reasons)
     for r in records(db, source):
+        counts["freshness"][r["freshness"]] += 1
         if r["status"] == "missing":
             counts["status"]["missing"] += 1
             continue
         total += 1
         for key in ("camera", "modality", "product", "status"):
             counts[key][r.get(key) or "unknown"] += 1
-        if r["status"] in ("changed", "inaccessible", "excluded_special"):
+        if r["freshness"] != "confirmed":
             continue
         meta = r["metadata"]
         if meta.get("decoded"):
@@ -198,5 +245,5 @@ def summary(db, source):
             hashes.add(r["hash"])
         if r.get("date"):
             dates.add(r["date"])
-    return dict(objects=total, decoded=decoded, unique_hashes=len(hashes),
+    return dict(latest_run=latest, objects=total, decoded=decoded, unique_hashes=len(hashes),
                 duplicate_paths=hashed-len(hashes), dates=len(dates), **counts)
