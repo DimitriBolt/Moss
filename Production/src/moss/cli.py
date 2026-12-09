@@ -1,0 +1,60 @@
+"""Command line for a single configured source at a time."""
+import argparse
+from contextlib import closing
+from datetime import date
+import json
+import sqlite3
+import sys
+
+from .catalog import connect, inventory, records, summary
+from .config import load_config
+from .sources.local import LocalSource
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="moss")
+    commands = parser.add_subparsers(dest="command", required=True)
+    scan = commands.add_parser("inventory")
+    scan.add_argument("--dry-run", action="store_true")
+    scan.add_argument("--verify-all", action="store_true", help="rehash all bytes (also the default)")
+    catalog = commands.add_parser("catalog").add_subparsers(dest="action", required=True)
+    report = catalog.add_parser("summary")
+    rows = catalog.add_parser("list")
+    for key in ("slope", "camera", "date", "date-from", "date-to", "modality", "product", "status"):
+        rows.add_argument("--" + key)
+    for cmd in (scan, report, rows):
+        cmd.add_argument("--config", required=True)
+        cmd.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        config = load_config(args.config)
+    except (OSError, ValueError, TypeError) as exc:
+        print(f"Configuration error: {exc}", file=sys.stderr)
+        return 2
+    try:
+        code = 0
+        if args.command == "inventory":
+            with closing(connect(config, memory=args.dry_run)) as db:
+                result = inventory(db, LocalSource(config))
+                code = int(bool(result["problems"] or result["state"] != "complete"))
+                result["summary"] = summary(db, config.source_id)
+        else:
+            with closing(connect(config, readonly=True)) as db:
+                if args.action == "summary":
+                    result = summary(db, config.source_id)
+                else:
+                    filters = {key: value for key, value in vars(args).items()
+                               if key not in ("action", "command", "config", "json")}
+                    for key in ("date", "date_from", "date_to"):
+                        if filters[key]:
+                            date.fromisoformat(filters[key])
+                    result = list(records(db, config.source_id, filters))
+        print(json.dumps(result, indent=None if args.json else 2, ensure_ascii=False))
+        return code
+    except (sqlite3.Error, OSError, ValueError) as exc:
+        print(f"Inventory error: {exc}", file=sys.stderr)
+        return 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())

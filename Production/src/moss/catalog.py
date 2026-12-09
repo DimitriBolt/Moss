@@ -1,0 +1,202 @@
+"""One transaction per scan. History records content transitions independently of paths."""
+from datetime import datetime, timezone
+import json
+import sqlite3
+
+from .inspection import identify, inspect
+from .sources.local import Changed, digest
+
+SCHEMA = """
+CREATE TABLE sources(id TEXT PRIMARY KEY, scope TEXT NOT NULL);
+CREATE TABLE runs(id INTEGER PRIMARY KEY, source TEXT NOT NULL REFERENCES sources,
+ started TEXT NOT NULL, finished TEXT, state TEXT NOT NULL, details TEXT);
+CREATE TABLE contents(hash TEXT PRIMARY KEY, size INTEGER NOT NULL);
+CREATE TABLE objects(id INTEGER PRIMARY KEY, source TEXT NOT NULL REFERENCES sources,
+ path TEXT NOT NULL, seen INTEGER REFERENCES runs, status TEXT NOT NULL, UNIQUE(source,path));
+CREATE TABLE versions(object INTEGER NOT NULL REFERENCES objects, seq INTEGER NOT NULL,
+ hash TEXT NOT NULL REFERENCES contents, first_run INTEGER NOT NULL REFERENCES runs,
+ first_metadata TEXT NOT NULL, first_identity TEXT NOT NULL,
+ PRIMARY KEY(object,seq));
+CREATE TABLE observations(object INTEGER PRIMARY KEY REFERENCES objects, seq INTEGER NOT NULL,
+ token TEXT NOT NULL, mtime_ns INTEGER NOT NULL, metadata TEXT NOT NULL, identity TEXT NOT NULL,
+ FOREIGN KEY(object,seq) REFERENCES versions(object,seq));
+CREATE INDEX versions_hash ON versions(hash);
+CREATE INDEX objects_status ON objects(source,status);
+PRAGMA user_version=1;
+"""
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def connect(config, *, memory=False, readonly=False):
+    path = config.catalog
+    if not memory:
+        for suffix in ("", "-journal", "-shm", "-wal"):
+            candidate = path.with_name(path.name + suffix)
+            if candidate.is_symlink() or (candidate.exists() and
+                    (not candidate.is_file() or candidate.stat().st_nlink != 1)):
+                raise ValueError("unsafe catalog file")
+    target = ":memory:" if memory else path.as_uri() + ("?mode=ro" if readonly else "?mode=rwc")
+    db = sqlite3.connect(target, uri=True)
+    try:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if version == 0 and not readonly and not db.execute("SELECT 1 FROM sqlite_master").fetchone():
+            db.executescript("BEGIN;" + SCHEMA + "COMMIT;")
+        elif version != 1:
+            raise ValueError("incompatible catalog schema")
+        return db
+    except BaseException:
+        db.close()
+        raise
+
+
+def mark(db, source, path, run, status):
+    return db.execute("""INSERT INTO objects(source,path,seen,status) VALUES(?,?,?,?)
+        ON CONFLICT(source,path) DO UPDATE SET seen=excluded.seen,status=excluded.status
+        RETURNING id""", (source, path, run, status)).fetchone()[0]
+
+
+def observe(db, source, entry, run):
+    with source.reader(entry.object_id, entry.version) as stream:
+        sha = digest(stream)
+        meta, failure, issues = inspect(stream, entry.object_id, source.config)
+    record = identify(entry.object_id, meta, failure, issues, source.config)
+    obj = mark(db, entry.source_id, entry.object_id, run, record["status"])
+    previous = db.execute("SELECT seq,hash FROM versions WHERE object=? ORDER BY seq DESC LIMIT 1",
+                          (obj,)).fetchone()
+    seq = previous["seq"] if previous else 0
+    new = not previous or sha != previous["hash"]
+    if new:
+        seq += 1
+        db.execute("INSERT INTO contents VALUES(?,?) ON CONFLICT(hash) DO NOTHING", (sha, entry.size))
+        db.execute("INSERT INTO versions VALUES(?,?,?,?,?,?)",
+                   (obj, seq, sha, run, json.dumps(meta), json.dumps(record)))
+    db.execute("""INSERT INTO observations VALUES(?,?,?,?,?,?)
+        ON CONFLICT(object) DO UPDATE SET seq=excluded.seq, token=excluded.token,
+        mtime_ns=excluded.mtime_ns, metadata=excluded.metadata, identity=excluded.identity""",
+               (obj, seq, entry.version, entry.mtime_ns, json.dumps(meta), json.dumps(record)))
+    return new, seq, record["status"]
+
+
+def inventory(db, source):
+    cfg = source.config
+    scope = json.dumps(sorted(cfg.include))
+    stats = dict(files=0, bytes=0, added=0, changed=0, problems=0, missing=0)
+    with db:
+        db.execute("INSERT OR IGNORE INTO sources VALUES(?,?)", (cfg.source_id, scope))
+        if db.execute("SELECT scope FROM sources WHERE id=?", (cfg.source_id,)).fetchone()[0] != scope:
+            raise ValueError("changed include scope requires a different source_id")
+        db.execute("UPDATE runs SET state='interrupted',finished=? WHERE source=? AND state='running'",
+                   (now(), cfg.source_id))
+        run = db.execute("INSERT INTO runs(source,started,state) VALUES(?,?,'running')",
+                         (cfg.source_id, now())).lastrowid
+    try:
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            cursor = None
+            seen = {}
+            complete = True
+            while True:
+                page = source.list_page(cursor)
+                for entry in page.entries:
+                    if entry.object_id in seen:
+                        if seen[entry.object_id] != entry.version:
+                            complete = False
+                            mark(db, cfg.source_id, entry.object_id, run, "changed")
+                            stats["problems"] += 1
+                        continue
+                    seen[entry.object_id] = entry.version
+                    try:
+                        new, seq, status = observe(db, source, entry, run)
+                        if new:
+                            stats["added" if seq == 1 else "changed"] += 1
+                    except OSError as exc:
+                        status = "changed" if isinstance(exc, (Changed, FileNotFoundError)) else "inaccessible"
+                        mark(db, cfg.source_id, entry.object_id, run, status)
+                        complete = False
+                    stats["files"] += 1
+                    stats["bytes"] += entry.size
+                    stats["problems"] += status not in ("original", "derived")
+                cursor = page.next_cursor
+                if cursor is None:
+                    break
+            for path, reason in source.issues.items():
+                mark(db, cfg.source_id, path, run, reason)
+                stats["problems"] += 1
+            complete = source.complete() and complete
+            if complete:
+                stats["missing"] = db.execute("""UPDATE objects SET status='missing'
+                    WHERE source=? AND seen<>? AND status<>'missing'""", (cfg.source_id, run)).rowcount
+            stats["state"] = "complete" if complete else "partial"
+            db.execute("UPDATE runs SET finished=?,state=?,details=? WHERE id=?",
+                       (now(), stats["state"], json.dumps(stats), run))
+    except BaseException:
+        with db:
+            db.execute("UPDATE runs SET state='interrupted',finished=? WHERE id=?", (now(), run))
+        raise
+    return stats
+
+
+def records(db, source, filters=None):
+    rows = db.execute("""SELECT o.id,o.source,o.path,o.status,b.seq,b.token,b.mtime_ns,
+        b.identity,b.metadata,v.hash,c.size FROM objects o LEFT JOIN observations b ON b.object=o.id
+        LEFT JOIN versions v ON v.object=b.object AND v.seq=b.seq LEFT JOIN contents c ON c.hash=v.hash
+        WHERE o.source=? ORDER BY o.path""", (source,))
+    for row in rows:
+        data = dict(row)
+        identity = json.loads(data.pop("identity") or "{}")
+        identity.pop("status", None)
+        if data["status"] in ("changed", "inaccessible", "excluded_special"):
+            # A past version is still queryable in history but cannot describe today's bytes.
+            for key in ("token", "hash", "size", "mtime_ns", "seq"):
+                data[key] = None
+            identity = {"reasons": [data["status"]]}
+            data["metadata"] = None
+        data.update(identity)
+        data["metadata"] = json.loads(data["metadata"] or "{}")
+        if matches(data, filters or {}):
+            yield data
+
+
+def matches(record, filters):
+    for key, value in filters.items():
+        if value is None:
+            continue
+        if key in ("date_from", "date_to"):
+            day = record.get("date")
+            if not day or (key == "date_from" and day < value) or (key == "date_to" and day > value):
+                return False
+        elif record.get(key) != value:
+            return False
+    return True
+
+
+def summary(db, source):
+    from collections import Counter
+    counts = {key: Counter() for key in ("camera", "modality", "product", "status", "dimensions")}
+    hashes, dates = set(), set()
+    total = decoded = hashed = 0
+    for r in records(db, source):
+        if r["status"] == "missing":
+            counts["status"]["missing"] += 1
+            continue
+        total += 1
+        for key in ("camera", "modality", "product", "status"):
+            counts[key][r.get(key) or "unknown"] += 1
+        if r["status"] in ("changed", "inaccessible", "excluded_special"):
+            continue
+        meta = r["metadata"]
+        if meta.get("decoded"):
+            decoded += 1
+            counts["dimensions"][f"{meta['width']}x{meta['height']}"] += 1
+        if r["hash"]:
+            hashed += 1
+            hashes.add(r["hash"])
+        if r.get("date"):
+            dates.add(r["date"])
+    return dict(objects=total, decoded=decoded, unique_hashes=len(hashes),
+                duplicate_paths=hashed-len(hashes), dates=len(dates), **counts)

@@ -1,0 +1,15 @@
+source_id = "local-sample"
+root = "archive"
+catalog = "inventory.sqlite"
+slopes = ["C"]
+cameras = ["3", "9", "15", "21", "27"]
+formats = ["JPEG", "PNG"]
+page_size = 128
+max_pixels = 50000000
+# Optional exact relative file names for a separately scoped source.
+# include = ["RGB-C-PICAM-3-2024-01-01-080001.jpg"]
+
+[derivatives]
+raw_masks = ["_mask", "raw_mask"]
+color_masks = ["_mask_color", "color_mask"]
+overlays = ["_overlay", "overlay"]

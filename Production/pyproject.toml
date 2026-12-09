@@ -4,10 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "moss-leo"
-version = "0.1.0"
+version = "0.2.0"
 description = "Certified radial geometry and reference image sampling for LEO"
 requires-python = ">=3.12"
-dependencies = ["numpy>=1.26", "scipy>=1.12"]
+dependencies = ["numpy>=1.26", "scipy>=1.12", "Pillow>=10"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[project.scripts]
+moss = "moss.cli:main"
