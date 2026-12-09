@@ -1,5 +1,5 @@
 """Exercise the installed SDK down to its HTTP transport using synthetic responses."""
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import closing, redirect_stderr, redirect_stdout
 from dataclasses import replace
 import hashlib
 import io
@@ -138,6 +138,70 @@ class BoxTests(unittest.TestCase):
         self.assertEqual(json.loads(out.getvalue())["files"], 2)
         self.assertFalse(self.cfg.catalog.exists())
         self.assertEqual(self.archive.downloads(), 0)
+
+    def test_manifest_distinguishes_unsupported_items_extensions_and_products(self):
+        archive = self.archive
+        pdf = archive.file("104", "notes.pdf", "2", "10")
+        unclassified = archive.file("105", "unclassified.JPG", "2", "11")
+        link = archive.item("web_link", "106", "reference", "2")
+        archive.pages["2", "more"] = ([archive.ir, pdf, unclassified, link], None)
+
+        for formats, unsupported in ((("JPEG", "PNG"), 1), (("JPEG",), 2)):
+            with self.subTest(formats=formats):
+                manifest = BoxSource(replace(self.cfg, formats=formats)).manifest()
+                self.assertEqual(manifest["state"], "complete")
+                self.assertEqual(manifest["files"], 5)
+                self.assertEqual(manifest["unsupported"], 1)
+                self.assertEqual(manifest["unsupported_file_extensions"], unsupported)
+                self.assertEqual(manifest["unknown_products"], 2)
+                self.assertEqual(manifest["preliminary"]["product"]["unknown"], 2)
+                self.assertTrue(all("format" not in entry for entry in manifest["entries"]))
+        self.assertEqual(archive.downloads(), 0)
+
+    def test_catalog_commands_reject_incompatible_scope(self):
+        commands = (("catalog", "list", "--status", "original"), ("catalog", "summary"))
+
+        def run(*args):
+            with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+                result = main([*args, "--config", str(self.toml), "--json"])
+            return result, out.getvalue(), err.getvalue()
+
+        self.assertEqual(run("inventory")[0], 0)
+        original = self.toml.read_text()
+        db_before = self.cfg.catalog.read_bytes()
+        local_root = self.root / "local"
+        local_root.mkdir()
+        local_scope = original.replace('root = "."', 'root = "local"')
+        local_scope = local_scope.split("[box]")[0] + "[derivatives]" + local_scope.split("[derivatives]")[1]
+        changed_configs = {
+            "folder": original.replace('folder_id = "123"', 'folder_id = "999"'),
+            "selection": original.replace('["101", "102"]', '["101"]'),
+            "source type": local_scope,
+        }
+        requests_before = len(self.archive.requests)
+        for change, config in changed_configs.items():
+            self.toml.write_text(config)
+            for command in commands:
+                with self.subTest(change=change, command=command):
+                    code, out, err = run(*command)
+                    self.assertEqual(code, 3, out)
+                    self.assertEqual(out, "")
+                    self.assertIn("source scope mismatch", err)
+            config = load_config(self.toml)
+            source = BoxSource(config) if config.box else LocalSource(config)
+            with closing(connect(config)) as db:
+                with self.assertRaisesRegex(ValueError, "source scope mismatch"):
+                    inventory(db, source)
+        self.assertEqual(len(self.archive.requests), requests_before)
+        self.assertEqual(self.cfg.catalog.read_bytes(), db_before)
+
+        self.toml.write_text(original.replace('["101", "102"]', '["102", "101"]'))
+        code, out, _ = run(*commands[0])
+        self.assertEqual(code, 0)
+        self.assertEqual([row["freshness"] for row in json.loads(out)], ["confirmed", "confirmed"])
+        code, out, _ = run(*commands[1])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["objects"], 2)
 
     def test_retries_and_sanitization(self):
         for status in (429, 500):

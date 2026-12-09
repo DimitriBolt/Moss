@@ -8,4 +8,4 @@
 6. **P2a — ACCEPTED**. [Реализация, тесты и измерения на реальном архиве](docs/P2A_IMPLEMENTATION.md).
 7. Независимая оценка исходной реализации — **ACCEPTED WITH MINOR REVISIONS**, 22/25 критериев. [Замечания R01–R03 и результаты повторных испытаний](docs/P2A_ACCEPTANCE.md).
 
-**P2b · программная реализация готова к независимой проверке.** [Команды, ограничения и результаты](docs/P2B_IMPLEMENTATION.md). Q01 и Q02 открыты. [Диагностика доступа и запрос владельцу](docs/P2B_ACCESS_BLOCKERS.md). P3 ожидает отдельного решения.
+**P2b implementation — READY FOR FINAL REVIEW. P2b live access — BLOCKED / NOT VERIFIED.** [Техническая приёмка и исправления R01–R02](docs/P2B_ACCEPTANCE.md). Q01 и Q02 открыты. [Диагностика доступа и запрос владельцу](docs/P2B_ACCESS_BLOCKERS.md). P3 ожидает отдельного решения.

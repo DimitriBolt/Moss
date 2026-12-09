@@ -44,6 +44,23 @@ class InventoryTests(unittest.TestCase):
     def rows(self, **filters):
         return list(records(self.db, self.cfg.source_id, filters))
 
+    def test_catalog_scope_allows_local_archive_relocation(self):
+        self.photo()
+        self.assertEqual(self.scan()["added"], 1)
+        self.root.rename(self.work / "relocated")
+        self.conf.write_text(self.conf.read_text().replace('root = "archive"', 'root = "relocated"'))
+        commands = (("catalog", "list", "--status", "original"), ("inventory",), ("catalog", "summary"))
+        results = []
+        for command in commands:
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(main([*command, "--config", str(self.conf), "--json"]), 0)
+            results.append(json.loads(out.getvalue()))
+        rows, scan, report = results
+        self.assertEqual((len(rows), rows[0]["freshness"]), (1, "confirmed"))
+        self.assertEqual((scan["added"], scan["changed"]), (0, 0))
+        self.assertEqual(report["objects"], 1)
+        self.assertEqual(self.db.execute("PRAGMA user_version").fetchone()[0], 1)
+
     def test_identification_and_filtering(self):
         for camera in self.cfg.cameras:
             self.photo(self.name.replace("PICAM-3", f"PICAM-{camera}"))

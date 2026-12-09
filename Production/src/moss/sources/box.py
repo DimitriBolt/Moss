@@ -185,10 +185,14 @@ class BoxSource:
         snap = self.prepare()
         counts = {key: Counter() for key in ("date", "camera", "modality", "product")}
         files = []
+        unsupported_file_extensions = 0
         for key, r in sorted(snap.files.items()):
             e = r.entry
-            meta = {"format": EXTENSIONS.get(Path(e.name).suffix.lower()), "exif": {}}
-            identity = identify(e.name, meta, None, [], self.config)
+            extension_hint = EXTENSIONS.get(Path(e.name).suffix.lower())
+            unsupported_file_extensions += extension_hint not in self.config.formats
+            # Reuse the product naming rules using an extension hint only.
+            identity = identify(e.name, {"format": extension_hint, "exif": {}},
+                                None, [], self.config)
             for k in counts:
                 counts[k][identity[k] or "unknown"] += 1
             files.append(dict(**asdict(e), etag=r.etag, sha1=r.sha1))
@@ -198,7 +202,8 @@ class BoxSource:
                     folders=len(folders), dated_folders=sum(bool(re.fullmatch(r"\d{4}-\d\d-\d\d", Path(p).name)) for p in folders),
                     files=len(files), bytes=sum(f["size"] for f in files), preliminary=counts,
                     unsupported=sum(k not in ("file", "folder") for k, p in snap.nodes.values()),
-                    entries=files)
+                    unsupported_file_extensions=unsupported_file_extensions,
+                    unknown_products=counts["product"]["unknown"], entries=files)
 
     def plan(self):
         snap = self.prepare()

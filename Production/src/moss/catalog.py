@@ -85,16 +85,22 @@ def observe(db, source, entry, run):
     return new, seq, record["status"]
 
 
+def check_scope(db, config, *, register=False):
+    # Preserve both v1 representations. A local archive may move on disk.
+    selection = sorted(config.include)
+    scope = json.dumps(["box", config.box["folder_id"], selection] if config.box else selection)
+    if register:
+        db.execute("INSERT OR IGNORE INTO sources VALUES(?,?)", (config.source_id, scope))
+    stored = db.execute("SELECT scope FROM sources WHERE id=?", (config.source_id,)).fetchone()
+    if stored is not None and stored["scope"] != scope:
+        raise ValueError("source scope mismatch: restore the original scope or use a different source_id")
+
+
 def inventory(db, source: Source):
     cfg = source.config
-    scope = json.dumps(sorted(cfg.include))
-    if cfg.box:
-        scope = json.dumps(["box", cfg.box["folder_id"], sorted(cfg.include)])
     stats = dict(files=0, bytes=0, added=0, changed=0, problems=0, missing=0)
     with db:
-        db.execute("INSERT OR IGNORE INTO sources VALUES(?,?)", (cfg.source_id, scope))
-        if db.execute("SELECT scope FROM sources WHERE id=?", (cfg.source_id,)).fetchone()[0] != scope:
-            raise ValueError("changed include scope requires a different source_id")
+        check_scope(db, cfg, register=True)
         db.execute("UPDATE runs SET state='interrupted',finished=? WHERE source=? AND state='running'",
                    (now(), cfg.source_id))
         run = db.execute("INSERT INTO runs(source,started,state) VALUES(?,?,'running')",

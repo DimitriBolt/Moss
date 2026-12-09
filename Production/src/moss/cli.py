@@ -6,7 +6,7 @@ import json
 import sqlite3
 import sys
 
-from .catalog import connect, inventory, records, summary
+from .catalog import check_scope, connect, inventory, records, summary
 from .config import load_config
 from .sources.local import LocalSource
 
@@ -58,6 +58,9 @@ def main(argv=None):
                 result["summary"] = summary(db, config.source_id)
         else:
             with closing(connect(config, readonly=True)) as db:
+                # Use one snapshot for scope validation and the report.
+                db.execute("BEGIN")
+                check_scope(db, config)
                 if args.action == "summary":
                     result = summary(db, config.source_id)
                 else:
