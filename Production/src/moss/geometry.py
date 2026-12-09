@@ -21,10 +21,8 @@ class Frame:
             raise ValueError("Frame dimensions must be integers")
         if self.width < 2 or self.height < 2:
             raise ValueError("A frame needs at least two pixels along each axis")
-        if self.center is not None and (
-            np.shape(self.center) != (2,) or not np.all(np.isfinite(self.center))
-        ):
-            raise ValueError("Center must have two finite pixel coordinates")
+        if self.center is not None and coordinates(self.center).shape != (2,):
+            raise ValueError("Center must have two finite real pixel coordinates")
 
     @property
     def origin(self):

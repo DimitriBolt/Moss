@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 
 from moss.geometry import Frame, distort, local_scales, undistort
-from moss.rasters import Grid, bilinear, remap
+from moss.rasters import Grid, bilinear, remap, sampling_map
 
 
 class ContractTests(unittest.TestCase):
@@ -61,6 +61,32 @@ class ContractTests(unittest.TestCase):
         for bad in (np.zeros((3, 4, 4)), np.zeros((3, 4, 3)), np.zeros((3, 4), complex)):
             with self.assertRaises(ValueError):
                 remap(bad, frame, 0)
+
+    def test_scalar_float32_range(self):
+        frame = Frame(2, 2)
+        limit = float(np.finfo(np.float32).max)
+        for value in (1e40, -1e40, np.nextafter(limit, np.inf), np.nextafter(-limit, -np.inf)):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                remap(np.full((2, 2), value), frame, 0)
+        image = np.array([[limit, -limit], [np.nan, np.inf]])
+        out, valid = remap(image, frame, 0)
+        np.testing.assert_array_equal(valid, [[True, True], [False, False]])
+        np.testing.assert_array_equal(out[valid], [limit, -limit])
+        self.assertTrue(np.isnan(out[~valid]).all())
+
+    def test_complex_frame_center(self):
+        for center in (np.array([1+2j, 1]), (1+0j, 1)):
+            with self.subTest(center=center), self.assertRaises(ValueError):
+                Frame(4, 3, center)
+
+    def test_sampling_map_integer_rows(self):
+        frame, grid = Frame(4, 3), Grid(4, 3)
+        for start, stop in ((0.5, 2), (0, 1.5), (0.0, 2), (0, True), (False, 2)):
+            with self.subTest(start=start, stop=stop), self.assertRaises(ValueError):
+                sampling_map(frame, grid, 0, start, stop)
+        points, valid = sampling_map(frame, grid, 0, np.int64(1), np.int32(3))
+        np.testing.assert_array_equal(points[:, 0], [[0, 1], [0, 2]])
+        self.assertTrue(valid.all())
 
     def test_local_stretches(self):
         for k in (-1/4, 0, 1/4):

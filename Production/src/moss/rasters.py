@@ -59,6 +59,8 @@ class Grid:
 
 def sampling_map(frame: Frame, grid: Grid, k: float, start: int, stop: int, *, correct=True):
     """Return source (x,y) pixel centers and footprint validity for output rows [start,stop)."""
+    if not all(isinstance(i, Integral) and not isinstance(i, bool) for i in (start, stop)):
+        raise ValueError("Output row indices must be integers")
     if not 0 <= start < stop <= grid.height:
         raise ValueError("Invalid output row interval")
     x, y = np.meshgrid(np.arange(grid.width), np.arange(start, stop))
@@ -83,6 +85,10 @@ def remap(source, frame: Frame, k: float, *, correct=True, grid=None, stripe_row
         raise ValueError("Expected a real scalar raster or RGB8")
     if source.shape[:2] != (frame.height, frame.width):
         raise ValueError("Source dimensions differ from frame")
+    if source.dtype.kind == "f" and source.dtype.itemsize > np.dtype(np.float32).itemsize:
+        limit = np.finfo(np.float32).max
+        if np.any(np.isfinite(source) & (np.abs(source) > limit)):
+            raise ValueError("Finite scalar samples must lie within the float32 range")
     if not isinstance(stripe_rows, Integral) or stripe_rows < 1:
         raise ValueError("stripe_rows must be a positive integer")
     if grid is None:
