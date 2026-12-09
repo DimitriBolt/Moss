@@ -33,12 +33,20 @@ def load_config(path):
         data = tomllib.load(stream)
     if "box" in data:
         b = data["box"]
-        keys = {"folder_id", "token_env", "max_files", "max_bytes", "timeout_ms"}
-        if not isinstance(b, dict) or b.keys() != keys:
+        keys = {"folder_id", "max_files", "max_bytes", "timeout_ms"}
+        allowed = (keys | {"token_env"}, keys | {"oauth_dir"})
+        if not isinstance(b, dict) or b.keys() not in allowed:
             raise ValueError("invalid Box settings")
         if not isinstance(b["folder_id"], str) or not b["folder_id"].isascii() or not b["folder_id"].isdigit() or b["folder_id"] == "0":
             raise ValueError("expected a non-root Box folder ID")
-        if not isinstance(b["token_env"], str) or not b["token_env"].startswith("MOSS_BOX_") or not b["token_env"].isidentifier():
+        if "oauth_dir" in b:
+            if not isinstance(b["oauth_dir"], str) or not b["oauth_dir"].strip():
+                raise ValueError("invalid Box OAuth directory")
+            oauth_dir = path.parent / b["oauth_dir"]
+            if oauth_dir.name in ("", ".", ".."):
+                raise ValueError("invalid Box OAuth directory")
+            b["oauth_dir"] = oauth_dir.parent.resolve() / oauth_dir.name
+        elif not isinstance(b["token_env"], str) or not b["token_env"].startswith("MOSS_BOX_") or not b["token_env"].isidentifier():
             raise ValueError("expected a protected MOSS_BOX_ environment reference")
         for key, limit in (("max_files", 20), ("max_bytes", 512 * 1024**2), ("timeout_ms", 120000)):
             if type(b[key]) is not int or not 1 <= b[key] <= limit:

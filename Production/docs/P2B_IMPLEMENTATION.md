@@ -57,3 +57,7 @@ moss catalog list --config box.local.toml --status original --json
 | A30 | PASS | P3 и последующие этапы не начаты |
 
 Методы API: [перечисление папки](https://developer.box.com/reference/get-folders-id-items/), [загрузка выбранной версии](https://developer.box.com/reference/get-files-id-content/).
+
+## Пользовательский OAuth
+
+Настройка через утверждённое приложение, локальный callback и обновление токенов описаны в [инструкции OAuth](P2B_OAUTH.md). Эксплуатационные результаты фиксируются после входа и проверки реальной папки.

@@ -20,12 +20,21 @@ def call(method, *args, **kwargs):
     try:
         return method(*args, **kwargs)
     except Exception as exc:
-        status = getattr(getattr(exc, "response_info", None), "status_code", None)
+        response = getattr(exc, "response_info", None)
+        status = getattr(response, "status_code", None)
+        body = getattr(response, "body", None)
+        error = body.get("error") if isinstance(body, dict) else None
+        error = error or getattr(response, "code", None)
         reason = f"box_http_{status}" if type(status) is int else "box_request_failed"
+        if isinstance(error, str) and error in {
+            "access_denied", "access_denied_insufficient_permissions", "insufficient_scope",
+            "invalid_client", "invalid_grant", "invalid_scope", "unauthorized_client"
+        }:
+            reason += "_" + error
     raise OSError(reason)
 
 
-def client_for(config):
+def client_for(config, *, oauth_action=None):
     try:
         from box_sdk_gen import BoxClient, BoxDeveloperTokenAuth
         from box_sdk_gen.networking.network import NetworkSession
@@ -33,20 +42,36 @@ def client_for(config):
         from box_sdk_gen.networking.retries import BoxRetryStrategy
     except ImportError:
         raise OSError("install moss-leo[box]") from None
-    token = os.environ.get(config.box["token_env"])
-    if not token:
-        raise OSError("box_credentials_unavailable")
     timeout = config.box["timeout_ms"]
-    class IssuedTokenRetry(BoxRetryStrategy):
+    timeouts = TimeoutConfig(connection_timeout_ms=timeout, read_timeout_ms=timeout)
+    oauth_dir = config.box.get("oauth_dir")
+    if oauth_dir is not None:
+        from .box_oauth import authorize, saved_auth
+
+        if oauth_action == "authorize":
+            authorize(oauth_dir, timeouts)
+            return {"authorized": True}
+        auth = saved_auth(oauth_dir, timeouts)
+        if oauth_action == "refresh":
+            call(auth.refresh_token)
+            return {"refreshed": True}
+    else:
+        if oauth_action:
+            raise ValueError("Box OAuth requires oauth_dir in the configuration")
+        token = os.environ.get(config.box["token_env"])
+        if not token:
+            raise OSError("box_credentials_unavailable")
+        auth = BoxDeveloperTokenAuth(token)
+
+    class BoxReadRetry(BoxRetryStrategy):
         def should_retry(self, fetch_options, fetch_response, attempt_number):
-            # An externally issued token cannot be refreshed by this client.
-            if fetch_response.status == 401:
+            if fetch_response.status == 401 and (oauth_dir is None or attempt_number != 1):
                 return False
             return super().should_retry(fetch_options, fetch_response, attempt_number)
 
-    session = NetworkSession(retry_strategy=IssuedTokenRetry(max_attempts=3, max_retries_on_exception=1),
-                             timeout_config=TimeoutConfig(connection_timeout_ms=timeout, read_timeout_ms=timeout))
-    return BoxClient(BoxDeveloperTokenAuth(token), network_session=session)
+    session = NetworkSession(retry_strategy=BoxReadRetry(max_attempts=3, max_retries_on_exception=1),
+                             timeout_config=timeouts)
+    return BoxClient(auth, network_session=session)
 
 
 def identifier(value):

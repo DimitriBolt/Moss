@@ -25,7 +25,9 @@ def main(argv=None):
     box = commands.add_parser("box").add_subparsers(dest="action", required=True)
     probe = box.add_parser("probe")
     manifest = box.add_parser("manifest")
-    for cmd in (scan, report, rows, probe, manifest):
+    authorize = box.add_parser("authorize")
+    refresh = box.add_parser("refresh")
+    for cmd in (scan, report, rows, probe, manifest, authorize, refresh):
         cmd.add_argument("--config", required=True)
         cmd.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
@@ -36,7 +38,13 @@ def main(argv=None):
         return 2
     try:
         code = 0
-        if args.command == "box" or (args.command == "inventory" and config.box):
+        if args.command == "box" and args.action in ("authorize", "refresh"):
+            from .sources.box import client_for
+
+            if not config.box:
+                raise ValueError("Box configuration required")
+            result = client_for(config, oauth_action=args.action)
+        elif args.command == "box" or (args.command == "inventory" and config.box):
             from .sources.box import BoxSource
             source = BoxSource(config)
             if args.command == "box":
