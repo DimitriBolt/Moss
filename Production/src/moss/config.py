@@ -35,7 +35,7 @@ def load_config(path):
         b = data["box"]
         keys = {"folder_id", "max_files", "max_bytes", "timeout_ms"}
         allowed = (keys | {"token_env"}, keys | {"oauth_dir"})
-        if not isinstance(b, dict) or b.keys() not in allowed:
+        if not isinstance(b, dict) or b.keys() - {"shared_link_file"} not in allowed:
             raise ValueError("invalid Box settings")
         if not isinstance(b["folder_id"], str) or not b["folder_id"].isascii() or not b["folder_id"].isdigit() or b["folder_id"] == "0":
             raise ValueError("expected a non-root Box folder ID")
@@ -48,6 +48,11 @@ def load_config(path):
             b["oauth_dir"] = oauth_dir.parent.resolve() / oauth_dir.name
         elif not isinstance(b["token_env"], str) or not b["token_env"].startswith("MOSS_BOX_") or not b["token_env"].isidentifier():
             raise ValueError("expected a protected MOSS_BOX_ environment reference")
+        if "shared_link_file" in b:
+            if not isinstance(b["shared_link_file"], str) or not b["shared_link_file"].strip():
+                raise ValueError("invalid Box shared link file")
+            link_file = path.parent / b["shared_link_file"]
+            b["shared_link_file"] = link_file.parent.resolve() / link_file.name
         for key, limit in (("max_files", 20), ("max_bytes", 512 * 1024**2), ("timeout_ms", 120000)):
             if type(b[key]) is not int or not 1 <= b[key] <= limit:
                 raise ValueError("invalid Box pilot limit")

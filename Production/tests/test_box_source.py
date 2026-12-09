@@ -139,6 +139,33 @@ class BoxTests(unittest.TestCase):
         self.assertFalse(self.cfg.catalog.exists())
         self.assertEqual(self.archive.downloads(), 0)
 
+    def test_shared_link_used_for_folder_metadata_versions_and_content(self):
+        link = "https://example.app.box.com/s/synthetic_link"
+        link_file = self.root / "share.url"
+        link_file.write_text(link + "\n")
+        link_file.chmod(0o600)
+        self.toml.write_text(self.toml.read_text().replace(
+            "[box]", '[box]\nshared_link_file = "share.url"'))
+        cfg = load_config(self.toml)
+        seen = []
+
+        def request(method, url, params, headers, **kwargs):
+            seen.append(url)
+            self.assertEqual({k.lower(): v for k, v in headers.items()}["boxapi"],
+                             "shared_link=" + link)
+            return self.archive.request(method, url, params, headers, **kwargs)
+
+        with patch("requests.Session.request", side_effect=request):
+            source = BoxSource(cfg)
+            self.assertTrue(source.probe()["listed"])
+            with source.reader("101", "10") as stream:
+                self.assertEqual(stream.read(), self.archive.history["10"])
+        self.assertTrue(any(url.endswith("/versions/10") for url in seen))
+        self.assertTrue(any(url.endswith("/content") for url in seen))
+        link_file.chmod(0o644)
+        with self.assertRaisesRegex(ValueError, "shared link file must be private"):
+            BoxSource(cfg)
+
     def test_manifest_distinguishes_unsupported_items_extensions_and_products(self):
         archive = self.archive
         pdf = archive.file("104", "notes.pdf", "2", "10")

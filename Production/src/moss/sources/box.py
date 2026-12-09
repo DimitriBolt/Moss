@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import tempfile
 
 from ..inspection import EXTENSIONS, identify
@@ -38,6 +39,8 @@ def client_for(config, *, oauth_action=None):
     try:
         from box_sdk_gen import BoxClient, BoxDeveloperTokenAuth
         from box_sdk_gen.networking.network import NetworkSession
+        from box_sdk_gen.networking.box_network_client import BoxNetworkClient
+        from requests import Session
         from box_sdk_gen.networking.timeout_config import TimeoutConfig
         from box_sdk_gen.networking.retries import BoxRetryStrategy
     except ImportError:
@@ -69,9 +72,30 @@ def client_for(config, *, oauth_action=None):
                 return False
             return super().should_retry(fetch_options, fetch_response, attempt_number)
 
+    class BoxReadSession(Session):
+        def rebuild_auth(self, prepared_request, response):
+            super().rebuild_auth(prepared_request, response)
+            if self.should_strip_auth(response.request.url, prepared_request.url):
+                prepared_request.headers.pop("BoxApi", None)
+
     session = NetworkSession(retry_strategy=BoxReadRetry(max_attempts=3, max_retries_on_exception=1),
-                             timeout_config=timeouts)
+                             network_client=BoxNetworkClient(BoxReadSession()), timeout_config=timeouts)
     return BoxClient(auth, network_session=session)
+
+
+def shared_link_header(path):
+    if path is None:
+        return {}
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                or info.st_mode & 0o077 or info.st_nlink != 1):
+            raise ValueError("Box shared link file must be private")
+        link = stream.read(1024).strip()
+    if not re.fullmatch(rb"https://(?:[a-z0-9-]+\.)?(?:app\.)?box\.com/s/[a-zA-Z0-9_-]+", link):
+        raise ValueError("expected a Box HTTPS shared link")
+    return {"boxapi": "shared_link=" + link.decode("ascii")}
 
 
 def identifier(value):
@@ -101,6 +125,7 @@ class BoxSource:
         self.config = config
         self._client = client
         self.folder = config.box["folder_id"]
+        self.share = shared_link_header(config.box.get("shared_link_file"))
         self.initial = None
         self.selection_reasons = []
         self.downloads = self.reserved = 0
@@ -122,14 +147,14 @@ class BoxSource:
             raise OSError("outside_box_folder")
 
     def folder_info(self, folder):
-        item = call(self.client.folders.get_folder_by_id, folder, fields=["id", "path_collection"])
+        item = call(self.client.folders.get_folder_by_id, folder, fields=["id", "path_collection"], **self.share)
         if item.id != folder:
             raise Changed("folder_identity_changed")
         self.scope(item, root=True)
 
     def listing(self, folder, marker):
         return call(self.client.folders.get_folder_items, folder, fields=FIELDS, usemarker=True,
-                    marker=marker, limit=self.config.page_size)
+                    marker=marker, limit=self.config.page_size, **self.share)
 
     def probe(self):
         self.folder_info(self.folder)
@@ -269,7 +294,7 @@ class BoxSource:
         return Completion({}, tuple(reasons))
 
     def version_info(self, key, version):
-        item = call(self.client.files.get_file_by_id, key, fields=FIELDS + ["path_collection"])
+        item = call(self.client.files.get_file_by_id, key, fields=FIELDS + ["path_collection"], **self.share)
         self.scope(item)
         if item.id != key:
             raise Changed("file_identity_changed")
@@ -278,7 +303,7 @@ class BoxSource:
             detail = item
         else:
             detail = call(self.client.file_versions.get_file_version_by_id, key, version,
-                          fields=["id", "size", "sha1"])
+                          fields=["id", "size", "sha1"], extra_headers=self.share or None)
             if detail.id != version:
                 raise Changed("version_unavailable")
         if type(detail.size) is not int or detail.size < 0:
@@ -303,7 +328,7 @@ class BoxSource:
         self.downloads += 1
         self.reserved += size
         with tempfile.TemporaryFile(dir=self.config.root) as temp:
-            stream = call(self.client.downloads.download_file, object_id, version=version)
+            stream = call(self.client.downloads.download_file, object_id, version=version, **self.share)
             if stream is None:
                 raise OSError("content_unavailable")
             checksum = hashlib.sha1(usedforsecurity=False)
